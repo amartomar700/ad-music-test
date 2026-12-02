@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#09171a" />
+  <meta name="theme-color" content="#040714" />
   <title>AD Music</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="thumb/logo.png" />
@@ -19,417 +19,335 @@
       <p class="muted">Email aur Access Code se sign in karein</p>
       <input type="text" id="login-name-input" placeholder="Your Name (Optional)" autocomplete="name" />
       <input type="email" id="login-email-input" placeholder="Email Address" autocomplete="email" />
-      <input type="text" id="access-code-input" placeholder="Access Code (First-time users)" autocomplete="off" />
-      <button id="login-btn" class="amber-btn full-w" type="button">Sign In</button>
+      <input type="text" id="access-code-input" placeholder="Access Code (New users)" autocomplete="off" />
+      <button id="login-btn" class="primary-btn full-w" style="margin-top:12px;" type="button">Sign In</button>
       <p id="login-error" class="error-text"></p>
     </div>
   </div>
 
-  <!-- MAIN SHELL -->
+  <!-- APP SHELL -->
   <div id="app-shell" class="app-shell">
-    <!-- TOP 5 PILL TABS -->
+    <!-- TOP 5 GLASS PILL TABS -->
     <header class="top-tabs">
-      <button class="top-tab active" data-tab="player" type="button">Player</button>
-      <button class="top-tab" data-tab="tracks" type="button">Tracks</button>
-      <button class="top-tab" data-tab="eq" type="button">EQ</button>
-      <button class="top-tab" data-tab="settings" type="button">Settings</button>
-      <button class="top-tab" data-tab="radio" type="button">Radio</button>
+      <button class="top-tab active" data-tab="player" type="button">▶ Player</button>
+      <button class="top-tab" data-tab="tracks" type="button">♫ Tracks</button>
+      <button class="top-tab" data-tab="eq" type="button">🎛 EQ</button>
+      <button class="top-tab" data-tab="settings" type="button">⚙ Settings</button>
+      <button class="top-tab" data-tab="radio" type="button">📻 Radio</button>
     </header>
 
-    <!-- BROADCAST NOTICE BAR -->
+    <!-- BROADCAST BANNER -->
     <div id="broadcast-banner" class="broadcast-banner hidden">
       <span id="broadcast-text"></span>
       <button id="dismiss-broadcast-btn" type="button">✕</button>
     </div>
 
-    <!-- VIEW CONTAINER -->
+    <!-- VIEWS -->
     <main class="views-container">
       <!-- 1. PLAYER VIEW -->
       <section id="view-player" class="view active player-view">
+        <!-- STATUS PILL -->
         <div class="status-row">
           <div class="status-pill">
-            <span id="status-dot" class="dot"></span>
-            <span id="server-status-text" class="status-text">WAITING • Syncing Server...</span>
-            <span id="active-filter-badge" class="filter-tag">🌐 All • All</span>
+            <span id="status-dot" class="live-dot active"></span>
+            <span id="server-status-text" class="status-main-txt">PLAYING • Server Stream</span>
+            <span class="status-sep">|</span>
+            <span id="active-filter-badge" class="status-scope-pill">🌐 All • All Tracks</span>
+            <span class="status-eq-bars" aria-hidden="true">▮▮▮</span>
           </div>
         </div>
 
+        <!-- SEGMENTED MUSIC / RADIO SWITCH -->
         <div class="mode-toggle-row">
-          <span id="label-music" class="mode-txt active">MUSIC</span>
-          <button id="mode-toggle-switch" class="mode-switch" type="button" aria-label="Switch Music and Radio">
-            <span class="mode-knob"></span>
-          </button>
-          <span id="label-radio" class="mode-txt">RADIO</span>
-        </div>
-
-        <div class="disc-stage">
-          <canvas id="visualizer-canvas" width="280" height="280"></canvas>
-          <div class="disc-outer">
-            <img id="player-cover" src="thumb/logo.png" alt="AD" class="disc-photo" />
-            <span id="disc-ad-label" class="disc-ad-overlay">AD</span>
+          <div class="segmented-pill" role="group" aria-label="Player Mode">
+            <button id="seg-music-btn" class="seg-btn active" data-mode="music" type="button">♫ MUSIC</button>
+            <button id="seg-radio-btn" class="seg-btn" data-mode="radio" type="button">📻 RADIO</button>
           </div>
         </div>
 
-        <div class="track-info-block">
+        <!-- CENTER 360 RING VISUALIZER + CIRCULAR COVER -->
+        <div class="disc-stage">
+          <canvas id="visualizer-canvas" width="320" height="320"></canvas>
+          <div class="disc-frame">
+            <img id="player-cover" src="thumb/logo.png" alt="Cover Art" class="disc-cover-img" onerror="this.src='thumb/logo.png'" />
+          </div>
+        </div>
+
+        <!-- GLASS TRACK TITLE CARD -->
+        <div class="glass-title-card">
           <h1 id="track-title">Select a Track</h1>
-          <p id="track-artist">AD Music Library</p>
+          <p id="track-artist">♫ AD Music Library</p>
         </div>
 
-        <div class="quick-row">
-          <button id="vol-toggle-btn" class="q-icon-btn" type="button" title="Mute / Unmute">🔊</button>
-          <button id="repeat-btn" class="q-icon-btn" type="button" title="Repeat">🔁</button>
-          <button id="shuffle-btn" class="q-icon-btn" type="button" title="Shuffle">🔀</button>
-          <button id="fav-track-btn" class="q-icon-btn" type="button" title="Favorite">♡</button>
-          <button id="offline-save-btn" class="q-icon-btn" type="button" title="Save Offline">⬇</button>
-          <button id="trim-btn" class="q-icon-btn trim-btn" type="button" title="Clip / A-B Loop">✂</button>
+        <!-- 6 CIRCULAR NEON ACTION BUTTONS -->
+        <div class="neon-actions-row">
+          <button id="vol-toggle-btn" class="neon-circle-btn glow-cyan" type="button" title="Mute / Unmute">🔊</button>
+          <button id="repeat-btn" class="neon-circle-btn" type="button" title="Repeat">🔁</button>
+          <button id="shuffle-btn" class="neon-circle-btn glow-blue" type="button" title="Shuffle">🔀</button>
+          <button id="fav-track-btn" class="neon-circle-btn glow-pink" type="button" title="Favorite">♥</button>
+          <button id="offline-save-btn" class="neon-circle-btn" type="button" title="Save Offline">⬇</button>
+          <button id="share-track-btn" class="neon-circle-btn glow-pink" type="button" title="Share Track">🔗</button>
         </div>
 
-        <div id="seek-section" class="seek-row">
+        <!-- PROGRESS BAR -->
+        <div id="seek-section" class="progress-bar-row">
           <span id="current-time">0:00</span>
-          <input type="range" id="seek-bar" min="0" max="100" step="0.1" value="0" />
+          <input type="range" id="seek-bar" class="neon-seek" min="0" max="100" step="0.1" value="0" />
           <span id="total-duration">0:00</span>
         </div>
 
-        <div class="bottom-transport">
-          <button id="rewind-10-btn" class="sec-skip-btn" type="button">-10s</button>
-          <button id="prev-btn" class="nav-step-btn" type="button" title="Previous">⏮</button>
-          <button id="play-pause-btn" class="main-play-btn" type="button" title="Play / Pause">
-            <span class="play-ring-inner">
-              <img src="thumb/logo.png" alt="AD" class="play-thumb-bg" onerror="this.style.display='none'" />
-              <span id="play-pause-glyph" class="play-glyph">AD</span>
-            </span>
+        <!-- BOTTOM TRANSPORT BAR (-10s | Prev | Center Play/Pause | Next | +10s) -->
+        <div class="bottom-transport-row">
+          <button id="rewind-10-btn" class="glass-skip-pill" type="button">-10s</button>
+          <button id="prev-btn" class="glass-step-btn" type="button" title="Previous">⏮</button>
+          <button id="play-pause-btn" class="neon-play-btn" type="button" title="Play / Pause">
+            <span id="play-pause-glyph" class="neon-play-inner">⏸</span>
           </button>
-          <button id="next-btn" class="nav-step-btn" type="button" title="Next">⏭</button>
-          <button id="forward-10-btn" class="sec-skip-btn" type="button">+10s</button>
+          <button id="next-btn" class="glass-step-btn" type="button" title="Next">⏭</button>
+          <button id="forward-10-btn" class="glass-skip-pill" type="button">+10s</button>
         </div>
+
+        <div class="bottom-wave-line"></div>
       </section>
 
       <!-- 2. TRACKS VIEW -->
-      <section id="view-tracks" class="view tab-scroll-view">
-        <input type="search" id="track-search" class="dark-input" placeholder="Search song, artist, album..." />
-        <div class="chip-bar">
-          <button class="chip-btn active" data-filter="all" type="button">All</button>
-          <button class="chip-btn" data-filter="favorites" type="button">Favorites</button>
-          <button class="chip-btn" data-filter="offline" type="button">Offline</button>
-          <button class="chip-btn" data-filter="albums" type="button">Albums</button>
+      <section id="view-tracks" class="view glass-scroll-view">
+        <input type="search" id="track-search" class="glass-input" placeholder="Search song, artist, album..." />
+        <div class="filter-pills-row">
+          <button class="glass-chip active" data-filter="all" type="button">All</button>
+          <button class="glass-chip" data-filter="favorites" type="button">Favorites</button>
+          <button class="glass-chip" data-filter="offline" type="button">Offline</button>
+          <button class="glass-chip" data-filter="albums" type="button">Albums</button>
         </div>
-        <div id="tracks-list" class="items-stack"></div>
+        <div id="tracks-list" class="cards-stack"></div>
       </section>
 
-      <!-- 3. EQUALIZER & SOUND EFFECTS VIEW -->
-      <section id="view-eq" class="view tab-scroll-view">
-        <!-- Equalizer Card -->
-        <div class="purple-card">
-          <div class="card-head-row">
-            <div class="card-title-group">
-              <span class="purple-icon">🎛</span>
-              <h3>Equalizer</h3>
-            </div>
-            <label class="io-switch">
-              <input type="checkbox" id="eq-enable-toggle" checked />
-              <span class="io-slider"></span>
+      <!-- 3. EQ & SOUND EFFECTS VIEW -->
+      <section id="view-eq" class="view glass-scroll-view">
+        <div class="glass-panel">
+          <div class="panel-header-flex">
+            <h3>10-Band Equalizer</h3>
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.82rem;">
+              <input type="checkbox" id="eq-enable-toggle" checked /> Active
             </label>
           </div>
 
-          <div class="preset-pills-row">
-            <button class="preset-pill active" data-preset="normal" type="button">Normal</button>
-            <button class="preset-pill" data-preset="dance" type="button">Dance</button>
-            <button class="preset-pill" data-preset="folk" type="button">Folk</button>
-            <button class="preset-pill" data-preset="hiphop" type="button">HipHop</button>
-            <button class="preset-pill" data-preset="pop" type="button">Pop</button>
+          <div class="filter-pills-row">
+            <button class="glass-chip active" data-preset="normal" type="button">Normal</button>
+            <button class="glass-chip" data-preset="dance" type="button">Dance</button>
+            <button class="glass-chip" data-preset="folk" type="button">Folk</button>
+            <button class="glass-chip" data-preset="hiphop" type="button">HipHop</button>
+            <button class="glass-chip" data-preset="pop" type="button">Pop</button>
           </div>
 
-          <div class="ten-band-box">
-            <div class="band-item"><input type="range" class="eq-10-slider" data-band="0" min="-12" max="12" value="0" /><span>31</span></div>
-            <div class="band-item"><input type="range" class="eq-10-slider" data-band="1" min="-12" max="12" value="0" /><span>62</span></div>
-            <div class="band-item"><input type="range" class="eq-10-slider" data-band="2" min="-12" max="12" value="0" /><span>125</span></div>
-            <div class="band-item"><input type="range" class="eq-10-slider" data-band="3" min="-12" max="12" value="0" /><span>250</span></div>
-            <div class="band-item"><input type="range" class="eq-10-slider" data-band="4" min="-12" max="12" value="0" /><span>500</span></div>
-            <div class="band-item"><input type="range" class="eq-10-slider" data-band="5" min="-12" max="12" value="0" /><span>1k</span></div>
-            <div class="band-item"><input type="range" class="eq-10-slider" data-band="6" min="-12" max="12" value="0" /><span>2k</span></div>
-            <div class="band-item"><input type="range" class="eq-10-slider" data-band="7" min="-12" max="12" value="0" /><span>4k</span></div>
-            <div class="band-item"><input type="range" class="eq-10-slider" data-band="8" min="-12" max="12" value="0" /><span>8k</span></div>
-            <div class="band-item"><input type="range" class="eq-10-slider" data-band="9" min="-12" max="12" value="0" /><span>16k</span></div>
+          <div class="eq-grid-10">
+            <div class="eq-band-col"><input type="range" class="eq-vert-slider eq-10-slider" data-band="0" min="-12" max="12" value="0" /><span>31</span></div>
+            <div class="eq-band-col"><input type="range" class="eq-vert-slider eq-10-slider" data-band="1" min="-12" max="12" value="0" /><span>62</span></div>
+            <div class="eq-band-col"><input type="range" class="eq-vert-slider eq-10-slider" data-band="2" min="-12" max="12" value="0" /><span>125</span></div>
+            <div class="eq-band-col"><input type="range" class="eq-vert-slider eq-10-slider" data-band="3" min="-12" max="12" value="0" /><span>250</span></div>
+            <div class="eq-band-col"><input type="range" class="eq-vert-slider eq-10-slider" data-band="4" min="-12" max="12" value="0" /><span>500</span></div>
+            <div class="eq-band-col"><input type="range" class="eq-vert-slider eq-10-slider" data-band="5" min="-12" max="12" value="0" /><span>1k</span></div>
+            <div class="eq-band-col"><input type="range" class="eq-vert-slider eq-10-slider" data-band="6" min="-12" max="12" value="0" /><span>2k</span></div>
+            <div class="eq-band-col"><input type="range" class="eq-vert-slider eq-10-slider" data-band="7" min="-12" max="12" value="0" /><span>4k</span></div>
+            <div class="eq-band-col"><input type="range" class="eq-vert-slider eq-10-slider" data-band="8" min="-12" max="12" value="0" /><span>8k</span></div>
+            <div class="eq-band-col"><input type="range" class="eq-vert-slider eq-10-slider" data-band="9" min="-12" max="12" value="0" /><span>16k</span></div>
           </div>
         </div>
 
-        <!-- Sound Effect Card -->
-        <div class="purple-card">
-          <div class="card-head-row">
-            <div class="card-title-group">
-              <span class="purple-icon">🔊</span>
-              <h3>Sound Effect</h3>
-            </div>
-            <label class="io-switch">
-              <input type="checkbox" id="sfx-enable-toggle" checked />
-              <span class="io-slider"></span>
+        <div class="glass-panel">
+          <div class="panel-header-flex">
+            <h3>Sound Effects</h3>
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.82rem;">
+              <input type="checkbox" id="sfx-enable-toggle" checked /> Active
             </label>
           </div>
 
-          <div class="sfx-slider-line">
-            <div class="sfx-label-pair">
-              <span>Tempo</span>
-              <strong id="tempo-val-text">1.0x</strong>
-            </div>
+          <div class="slider-line">
+            <div class="slider-head"><span>Tempo</span><strong id="tempo-val-text">1.0x</strong></div>
             <input type="range" id="tempo-slider" min="0.5" max="1.5" step="0.05" value="1" />
           </div>
 
-          <div class="sfx-slider-line">
-            <div class="sfx-label-pair">
-              <span>Punch / Comp</span>
-              <strong id="punch-val-text">4</strong>
-            </div>
+          <div class="slider-line">
+            <div class="slider-head"><span>Punch / Comp</span><strong id="punch-val-text">4</strong></div>
             <input type="range" id="punch-slider" min="0" max="10" step="1" value="4" />
           </div>
 
-          <div class="sub-box-row">
-            <div>
-              <div class="sub-title">🔥 Beat Extra Bass</div>
-              <div class="sub-desc">Auto-boosts sub-bass on beats</div>
-            </div>
-            <label class="io-switch">
-              <input type="checkbox" id="extra-bass-toggle" />
-              <span class="io-slider"></span>
-            </label>
+          <label style="display:flex;justify-content:space-between;align-items:center;font-size:0.86rem;">
+            <span>🔥 Beat Extra Bass</span>
+            <input type="checkbox" id="extra-bass-toggle" />
+          </label>
+
+          <div class="fx-grid-4">
+            <button class="glass-chip fx-chip" data-fx="pure" type="button">Pure</button>
+            <button class="glass-chip fx-chip" data-fx="solid" type="button">Solid</button>
+            <button class="glass-chip fx-chip" data-fx="around" type="button">Around</button>
+            <button class="glass-chip fx-chip" data-fx="strong" type="button">Strong</button>
+            <button class="glass-chip fx-chip" data-fx="steady" type="button">Steady</button>
+            <button class="glass-chip fx-chip active" data-fx="resonant" type="button">Resonant</button>
+            <button class="glass-chip fx-chip" data-fx="amiable" type="button">Amiable</button>
+            <button class="glass-chip fx-chip" data-fx="tall" type="button">Tall</button>
+            <button class="glass-chip fx-chip" data-fx="color" type="button">Color</button>
+            <button class="glass-chip fx-chip" data-fx="crisp" type="button">Crisp</button>
+            <button class="glass-chip fx-chip" data-fx="bright" type="button">Bright</button>
+            <button class="glass-chip fx-chip" data-fx="express" type="button">Express</button>
           </div>
 
-          <div class="fx-chips-grid">
-            <button class="fx-chip" data-fx="pure" type="button">Pure</button>
-            <button class="fx-chip" data-fx="solid" type="button">Solid</button>
-            <button class="fx-chip" data-fx="around" type="button">Around</button>
-            <button class="fx-chip" data-fx="strong" type="button">Strong</button>
-            <button class="fx-chip" data-fx="steady" type="button">Steady</button>
-            <button class="fx-chip active" data-fx="resonant" type="button">Resonant</button>
-            <button class="fx-chip" data-fx="amiable" type="button">Amiable</button>
-            <button class="fx-chip" data-fx="tall" type="button">Tall</button>
-            <button class="fx-chip" data-fx="color" type="button">Color</button>
-            <button class="fx-chip" data-fx="crisp" type="button">Crisp</button>
-            <button class="fx-chip" data-fx="bright" type="button">Bright</button>
-            <button class="fx-chip" data-fx="express" type="button">Express</button>
-          </div>
-
-          <div class="dials-row">
-            <div class="dial-col">
-              <div class="dial-circle bass-dial">
-                <span class="dial-glyph">|||</span>
-              </div>
-              <div class="dial-range-labels"><span>-10 dB</span><span>+10 dB</span></div>
+          <div class="dials-split">
+            <div class="dial-box">
+              <span>Bass</span>
               <input type="range" id="bass-dial-slider" min="-10" max="10" step="1" value="3" />
-              <span id="bass-dial-pill" class="dial-pill purple-pill">Bass +3 dB</span>
+              <strong id="bass-dial-pill">Bass +3 dB</strong>
             </div>
-
-            <div class="dial-divider"></div>
-
-            <div class="dial-col">
-              <div class="dial-circle treble-dial">
-                <span class="dial-glyph">♪</span>
-              </div>
-              <div class="dial-range-labels"><span>-10 dB</span><span>+10 dB</span></div>
+            <div class="dial-box">
+              <span>Treble</span>
               <input type="range" id="treble-dial-slider" min="-10" max="10" step="1" value="-2" />
-              <span id="treble-dial-pill" class="dial-pill cyan-pill">Treble -2 dB</span>
+              <strong id="treble-dial-pill">Treble -2 dB</strong>
             </div>
           </div>
-        </div>
 
-        <!-- Master Volume & Preamp Boost -->
-        <div class="purple-card">
-          <div class="sfx-slider-line">
-            <div class="sfx-label-pair">
-              <span>🔊 Master Volume</span>
-              <strong id="master-vol-text" class="cyan-txt">25%</strong>
-            </div>
-            <input type="range" id="master-vol-slider" class="cyan-range" min="0" max="100" value="25" />
+          <div class="slider-line">
+            <div class="slider-head"><span>Master Volume</span><strong id="master-vol-text">25%</strong></div>
+            <input type="range" id="master-vol-slider" min="0" max="100" value="25" />
           </div>
 
-          <div class="sfx-slider-line">
-            <div class="sfx-label-pair">
-              <span>🚀 Preamp Boost</span>
-              <strong id="preamp-val-text" class="amber-txt">100%</strong>
-            </div>
-            <input type="range" id="preamp-slider" class="amber-range" min="0" max="200" value="100" />
-          </div>
-        </div>
-
-        <!-- Sleep Timer, Crossfade, Car Mode & Auto-DJ -->
-        <div class="purple-card">
-          <div class="sfx-label-pair">
-            <span>🌙 Sleep Timer</span>
-            <strong id="sleep-timer-label" class="cyan-txt">Off</strong>
-          </div>
-          <div class="four-pill-row">
-            <button class="mode-chip active" data-sleep="0" type="button">Off</button>
-            <button class="mode-chip" data-sleep="15" type="button">15m</button>
-            <button class="mode-chip" data-sleep="30" type="button">30m</button>
-            <button class="mode-chip" data-sleep="60" type="button">60m</button>
+          <div class="slider-line">
+            <div class="slider-head"><span>Preamp Boost</span><strong id="preamp-val-text">100%</strong></div>
+            <input type="range" id="preamp-slider" min="0" max="200" value="100" />
           </div>
 
-          <div class="sfx-label-pair" style="margin-top:6px;">
-            <span>🎚 Smooth Crossfade</span>
-            <strong id="crossfade-label" class="purple-txt">Off</strong>
-          </div>
-          <div class="three-pill-row">
-            <button class="mode-chip active" data-fade="0" type="button">Off</button>
-            <button class="mode-chip" data-fade="3" type="button">3s</button>
-            <button class="mode-chip" data-fade="5" type="button">5s</button>
+          <div class="slider-head"><span>Sleep Timer</span><strong id="sleep-timer-label">Off</strong></div>
+          <div class="filter-pills-row">
+            <button class="glass-chip active" data-sleep="0" type="button">Off</button>
+            <button class="glass-chip" data-sleep="15" type="button">15m</button>
+            <button class="glass-chip" data-sleep="30" type="button">30m</button>
+            <button class="glass-chip" data-sleep="60" type="button">60m</button>
           </div>
 
-          <button id="open-car-mode-btn" class="car-mode-cta" type="button">🚗 Open Car / Drive Mode</button>
-
-          <div class="sub-box-row cyan-outline">
-            <div>
-              <div class="sub-title">🎧 Auto-DJ Smart Queue</div>
-              <div class="sub-desc cyan-txt">Plays mood &amp; language matched next track</div>
-            </div>
-            <label class="io-switch">
-              <input type="checkbox" id="autodj-toggle" />
-              <span class="io-slider"></span>
-            </label>
+          <div class="slider-head"><span>Smooth Crossfade</span><strong id="crossfade-label">Off</strong></div>
+          <div class="filter-pills-row">
+            <button class="glass-chip active" data-fade="0" type="button">Off</button>
+            <button class="glass-chip" data-fade="3" type="button">3s</button>
+            <button class="glass-chip" data-fade="5" type="button">5s</button>
           </div>
+
+          <button id="open-car-mode-btn" class="primary-btn full-w" type="button">🚗 Open Car / Drive Mode</button>
+
+          <label style="display:flex;justify-content:space-between;align-items:center;font-size:0.86rem;">
+            <span>🎧 Auto-DJ Smart Queue</span>
+            <input type="checkbox" id="autodj-toggle" />
+          </label>
         </div>
       </section>
 
       <!-- 4. SETTINGS VIEW -->
-      <section id="view-settings" class="view tab-scroll-view">
-        <!-- Profile & Account -->
-        <div class="teal-card">
-          <h3>Profile &amp; Account</h3>
-          <div class="profile-top">
+      <section id="view-settings" class="view glass-scroll-view">
+        <div class="glass-panel">
+          <div class="panel-header-flex">
             <div>
-              <div id="profile-name" class="profile-name">amar</div>
-              <div id="profile-email" class="muted">amartomar700@gmail.com</div>
+              <div id="profile-name" style="font-weight:800;font-size:1rem;">Guest</div>
+              <div id="profile-email" class="muted">Not signed in</div>
             </div>
-            <span id="profile-role-badge" class="admin-tag">ADMIN</span>
+            <span id="profile-role-badge" class="badge-admin">USER</span>
           </div>
-          <div class="profile-actions">
-            <button id="clear-offline-btn" class="ghost-btn" type="button">Clear Offline Cache (<span id="offline-count-num">0</span>)</button>
-            <button id="sign-out-btn" class="red-ghost-btn" type="button">Sign Out</button>
-            <span class="version-note">App Version <strong class="amber-txt">v7.1.1</strong></span>
+          <div class="inline-flex-row" style="flex-wrap:wrap;">
+            <button id="clear-offline-btn" class="secondary-btn" type="button">Clear Offline (<span id="offline-count-num">0</span>)</button>
+            <button id="sign-out-btn" class="danger-btn" type="button">Sign Out</button>
           </div>
         </div>
 
-        <!-- Audio Engine -->
-        <div class="teal-card">
+        <div class="glass-panel">
           <h3>Audio Engine</h3>
-          <label class="check-row">
-            <span>Preload Next 2 Tracks in RAM</span>
+          <label style="display:flex;justify-content:space-between;align-items:center;font-size:0.86rem;">
+            <span>Preload Next 2 Tracks</span>
             <input type="checkbox" id="preload-next-chk" checked />
           </label>
-          <label class="check-row">
+          <label style="display:flex;justify-content:space-between;align-items:center;font-size:0.86rem;">
             <span>Smart Auto-Skip End Silence (2s)</span>
             <input type="checkbox" id="skip-silence-chk" checked />
           </label>
-          <div class="accent-row">
-            <span>Accent:</span>
-            <button class="accent-dot" data-accent="#14b8a6" style="background:#14b8a6;" type="button"></button>
-            <button class="accent-dot" data-accent="#8b5cf6" style="background:#8b5cf6;" type="button"></button>
-            <button class="accent-dot" data-accent="#f59e0b" style="background:#f59e0b;" type="button"></button>
-            <button class="accent-dot" data-accent="#ec4899" style="background:#ec4899;" type="button"></button>
+          <div class="inline-flex-row">
+            <span class="muted">Accent:</span>
+            <button class="accent-dot" data-accent="#22e5ff" style="width:20px;height:20px;border-radius:50%;border:none;background:#22e5ff;cursor:pointer;" type="button"></button>
+            <button class="accent-dot" data-accent="#9333ea" style="width:20px;height:20px;border-radius:50%;border:none;background:#9333ea;cursor:pointer;" type="button"></button>
+            <button class="accent-dot" data-accent="#f59e0b" style="width:20px;height:20px;border-radius:50%;border:none;background:#f59e0b;cursor:pointer;" type="button"></button>
+            <button class="accent-dot" data-accent="#ec4899" style="width:20px;height:20px;border-radius:50%;border:none;background:#ec4899;cursor:pointer;" type="button"></button>
           </div>
         </div>
 
-        <!-- Upload Song (.webm / .mp3) -->
-        <div class="teal-card">
+        <div class="glass-panel">
           <h3>Upload Song (.webm / .mp3)</h3>
-          <input type="text" id="upload-title" class="dark-input" placeholder="Song Title *" />
-          <input type="text" id="upload-artist" class="dark-input" placeholder="Artist Name" />
-          <input type="text" id="upload-album" class="dark-input" placeholder="Album / Folder Name" />
-          <div class="file-pick-box">
-            <input type="file" id="upload-file-input" accept="audio/*" />
-          </div>
-          <button id="upload-song-btn" class="amber-btn full-w" type="button">Upload to AD Music</button>
+          <input type="text" id="upload-title" class="glass-input" placeholder="Song Title *" />
+          <input type="text" id="upload-artist" class="glass-input" placeholder="Artist Name" />
+          <input type="text" id="upload-album" class="glass-input" placeholder="Album / Folder Name" />
+          <input type="file" id="upload-file-input" class="glass-input" accept="audio/*" />
+          <button id="upload-song-btn" class="primary-btn full-w" type="button">Upload to AD Music</button>
           <p id="upload-status-msg" class="muted"></p>
         </div>
 
-        <!-- Notifications & App Info -->
-        <div class="teal-card">
-          <h3>Notifications &amp; App Info</h3>
-          <div class="info-line-row">
-            <div>
-              <div class="sub-title">Announcements &amp; Messages</div>
-              <div class="sub-desc">Admin updates aur zaroori notifications dekhein</div>
-            </div>
-            <button id="open-messages-btn" class="ghost-btn" type="button">🔔 Messages</button>
-          </div>
-          <div class="info-line-row">
-            <div>
-              <div class="sub-title">AD Music • Maruthi Technologies</div>
-              <div class="sub-desc">About, Founder, Copyright &amp; Privacy Policy</div>
-            </div>
-            <button id="open-info-btn" class="ghost-btn" type="button">ℹ Info</button>
+        <div class="glass-panel">
+          <div class="inline-flex-row" style="justify-content:space-between;">
+            <button id="open-messages-btn" class="secondary-btn" type="button">🔔 Messages</button>
+            <button id="open-info-btn" class="secondary-btn" type="button">ℹ Info</button>
           </div>
         </div>
 
-        <!-- Admin Control Panel -->
-        <div id="admin-control-card" class="teal-card">
-          <div class="card-head-row">
+        <div id="admin-control-card" class="glass-panel hidden">
+          <div class="panel-header-flex">
             <h3>Admin Control Panel</h3>
-            <button id="sync-drive-btn" class="amber-btn sm-btn" type="button">Sync Drive (.webm/.webp)</button>
+            <button id="sync-drive-btn" class="primary-btn sm" type="button">Sync Drive</button>
           </div>
+          <textarea id="broadcast-textarea" rows="2" class="glass-textarea" placeholder="Broadcast message to all users..."></textarea>
+          <button id="send-broadcast-btn" class="primary-btn full-w" type="button">Send Broadcast</button>
 
-          <div class="inner-box">
-            <div class="inner-box-title">📢 Broadcast Message to All Users</div>
-            <textarea id="broadcast-textarea" rows="3" class="dark-textarea" placeholder="Write broadcast message..."></textarea>
-            <button id="send-broadcast-btn" class="amber-btn full-w" type="button">Send Broadcast</button>
-          </div>
-
-          <div class="pending-block">
-            <h4>Pending Approvals (<span id="pending-count">0</span>)</h4>
+          <div>
+            <strong>Pending Approvals (<span id="pending-count">0</span>)</strong>
             <div id="pending-list" class="muted">No pending songs</div>
           </div>
 
-          <div class="gen-code-block">
-            <h4>Generate Access Code</h4>
-            <div class="code-form-grid">
-              <input type="text" id="gen-code-input" class="dark-input" placeholder="Custom Code" />
-              <input type="email" id="gen-email-input" class="dark-input" placeholder="User Email" />
-              <select id="gen-role-select" class="dark-select">
-                <option value="USER">USER</option>
-                <option value="ADMIN">ADMIN</option>
-              </select>
-              <button id="generate-code-btn" class="amber-btn sm-btn" type="button">Generate</button>
-            </div>
-            <div id="active-codes-list" class="items-stack"></div>
+          <div class="code-grid-row">
+            <input type="text" id="gen-code-input" class="glass-input" placeholder="Code" />
+            <input type="email" id="gen-email-input" class="glass-input" placeholder="Email" />
+            <select id="gen-role-select" class="glass-select">
+              <option value="USER">USER</option>
+              <option value="ADMIN">ADMIN</option>
+            </select>
+            <button id="generate-code-btn" class="primary-btn sm" type="button">Add</button>
           </div>
 
-          <div class="users-block">
-            <h4>Registered Users</h4>
-            <div id="registered-users-list" class="items-stack"></div>
-          </div>
+          <div id="active-codes-list" class="cards-stack"></div>
+          <div id="registered-users-list" class="cards-stack"></div>
         </div>
       </section>
 
       <!-- 5. RADIO VIEW -->
-      <section id="view-radio" class="view tab-scroll-view">
-        <div class="radio-top-bar">
-          <input type="search" id="radio-search" class="dark-input" placeholder="Search radio station..." />
-          <span id="radio-count-badge" class="filter-tag">0 Stations</span>
+      <section id="view-radio" class="view glass-scroll-view">
+        <div class="inline-flex-row">
+          <input type="search" id="radio-search" class="glass-input" placeholder="Search radio station..." />
+          <span id="radio-count-badge" class="status-scope-pill" style="flex:0 0 auto;">0 Stations</span>
         </div>
-        <div id="radio-list" class="items-stack"></div>
+        <div id="radio-list" class="cards-stack"></div>
       </section>
     </main>
   </div>
 
   <!-- CAR / DRIVE MODE OVERLAY -->
   <div id="drive-mode-overlay" class="drive-overlay hidden">
-    <div class="drive-header">
-      <span class="drive-badge">🚗 CAR / DRIVE MODE</span>
-      <button id="close-drive-btn" class="drive-exit-btn" type="button">✕ Exit</button>
+    <div class="drive-top-bar">
+      <span class="badge-admin">🚗 CAR / DRIVE MODE</span>
+      <button id="close-drive-btn" class="danger-btn" type="button">✕ Exit</button>
     </div>
-
-    <div class="drive-mode-switch">
-      <button id="drive-music-pill" class="drive-pill active" type="button">🎵 Music</button>
-      <button id="drive-radio-pill" class="drive-pill" type="button">📻 Live Radio</button>
+    <div class="inline-flex-row">
+      <button id="drive-music-pill" class="glass-chip active" style="flex:1;" type="button">♫ Music</button>
+      <button id="drive-radio-pill" class="glass-chip" style="flex:1;" type="button">📻 Live Radio</button>
     </div>
-
-    <div class="drive-now-playing">
+    <div class="drive-center-box">
       <h2 id="drive-track-title">Select a Track</h2>
-      <p id="drive-track-sub">♫ AD Music Library</p>
+      <p id="drive-track-sub" class="muted">♫ AD Music Library</p>
     </div>
-
-    <div class="drive-transport-row">
-      <button id="drive-prev-btn" class="drive-side-btn" type="button">⏮<small>PREV</small></button>
-      <button id="drive-play-btn" class="drive-center-btn" type="button">⏸<small>PLAY / PAUSE</small></button>
-      <button id="drive-next-btn" class="drive-side-btn" type="button">⏭<small>NEXT</small></button>
+    <div class="drive-controls-grid">
+      <button id="drive-prev-btn" type="button">⏮<div style="font-size:0.7rem;">PREV</div></button>
+      <button id="drive-play-btn" class="drive-main-play" type="button">⏸<div style="font-size:0.7rem;">PLAY / PAUSE</div></button>
+      <button id="drive-next-btn" type="button">⏭<div style="font-size:0.7rem;">NEXT</div></button>
     </div>
   </div>
 
