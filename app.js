@@ -175,7 +175,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     renderProfile();
     loadSongs();
   }
-});
 
 function injectGlobalFixesCSS() {
   if (document.getElementById("adGlobalFixesCSS")) return;
