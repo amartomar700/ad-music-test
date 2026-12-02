@@ -7,6 +7,26 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%2314b8a6'/><text x='50' y='64' font-size='44' font-weight='bold' text-anchor='middle' fill='%230b1315' font-family='sans-serif'>AD</text></svg>" />
   <link rel="stylesheet" href="style.css" />
+  <style>
+    /* Force 5 equal pills in the exact same top header space */
+    .top-nav {
+      display: grid !important;
+      grid-template-columns: repeat(5, 1fr) !important;
+      gap: 6px !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+    }
+    .top-nav .nav-tab {
+      width: 100% !important;
+      min-width: 0 !important;
+      padding: 8px 2px !important;
+      font-size: 12px !important;
+      text-align: center !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+  </style>
 </head>
 <body>
   <!-- AUTH SCREEN -->
@@ -25,17 +45,36 @@
 
   <!-- MAIN APP SHELL -->
   <div id="appShell" class="app-shell">
-    <!-- CLEAN 4-TAB TOP HEADER -->
+    <!-- CLEAN 5-TAB TOP HEADER -->
     <header class="top-nav">
       <button class="nav-tab active" data-tab="playerTab">Player</button>
       <button class="nav-tab" data-tab="tracksTab">Tracks</button>
       <button class="nav-tab" data-tab="eqTab">EQ</button>
       <button class="nav-tab" data-tab="settingsTab">Settings</button>
+      <button class="nav-tab" data-tab="radioTab">Radio</button>
     </header>
 
     <!-- ==================== 1. PLAYER TAB (ZERO-SCROLL 100dvh) ==================== -->
     <main id="playerTab" class="tab-view active player-view">
-      <div class="now-playing-label">NOW PLAYING</div>
+     <!-- Line 44 (<div class="now-playing-label">NOW PLAYING</div>) ko REPLACE karein: -->
+<div class="ad-mode-switch-bar">
+  <span class="ad-mode-lbl active" id="modeLblMusic">MUSIC</span>
+  <label class="ad-reactor-switch" title="Left: Music Player | Right: Live FM Radio">
+    <input type="checkbox" id="modeReactorToggle" class="ad-reactor-input" />
+    <div class="ad-reactor-casing">
+      <div class="ad-reactor-track">
+        <div class="ad-plasma-beam"></div>
+      </div>
+      <div class="ad-reactor-slider">
+        <div class="ad-slider-vents"></div>
+        <div class="ad-reactor-core">
+          <div class="ad-core-inner"></div>
+        </div>
+      </div>
+    </div>
+  </label>
+  <span class="ad-mode-lbl" id="modeLblRadio">RADIO</span>
+</div>
 
       <!-- Center Cover Art -->
       <div class="cover-stage">
@@ -51,7 +90,7 @@
         <p id="playerArtist" class="song-artist">AD Music Library</p>
       </div>
 
-     <!-- Utility Action Row: Crisp SVG Icons -->
+      <!-- Utility Action Row: Crisp SVG Icons -->
       <div class="utility-row">
         <button id="volToggleBtn" class="icon-btn" title="Volume & Boost">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -60,6 +99,8 @@
             <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
           </svg>
         </button>
+
+        <span id="radioInlineStatus" class="radio-inline-status hidden"></span>
 
         <button id="loopBtn" class="icon-btn" title="Repeat">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -153,62 +194,168 @@
       <div id="tracksListContainer" class="list-container"></div>
     </section>
 
-    <!-- ==================== 3. EQUALIZER TAB (10-BAND PRO UI) ==================== -->
+  <!-- ==================== 3. EQUALIZER TAB (NEON BASS & TREBLE DASHBOARD) ==================== -->
     <section id="eqTab" class="tab-view scrollable-view eq-theme">
-      <div class="eq-header-row">
-        <h3>Equalizer</h3>
-        <label class="switch">
-          <input type="checkbox" id="eqMasterToggle" checked />
-          <span class="slider"></span>
-        </label>
-      </div>
+      <div class="eq-neon-shell">
+        <!-- Equalizer Header -->
+        <div class="eq-header-row">
+          <div class="eq-title-icon">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#a855f7" stroke-width="2.4" stroke-linecap="round">
+              <line x1="4" y1="10" x2="4" y2="14"></line>
+              <line x1="8" y1="6" x2="8" y2="18"></line>
+              <line x1="12" y1="3" x2="12" y2="21"></line>
+              <line x1="16" y1="7" x2="16" y2="17"></line>
+              <line x1="20" y1="10" x2="20" y2="14"></line>
+            </svg>
+            <h3>Equalizer</h3>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="eqMasterToggle" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
 
-      <!-- Preset Pills -->
-      <div class="eq-presets">
-        <button class="eq-preset-btn active" data-preset="normal">Normal</button>
-        <button class="eq-preset-btn" data-preset="dance">Dance</button>
-        <button class="eq-preset-btn" data-preset="folk">Folk</button>
-        <button class="eq-preset-btn" data-preset="hiphop">HipHop</button>
-        <button class="eq-preset-btn" data-preset="pop">Pop</button>
-      </div>
+        <!-- Preset Pills -->
+        <div class="eq-presets">
+          <button class="eq-preset-btn active" data-preset="normal">Normal</button>
+          <button class="eq-preset-btn" data-preset="dance">Dance</button>
+          <button class="eq-preset-btn" data-preset="folk">Folk</button>
+          <button class="eq-preset-btn" data-preset="hiphop">HipHop</button>
+          <button class="eq-preset-btn" data-preset="pop">Pop</button>
+        </div>
 
-      <!-- 10-Band Vertical Sliders -->
-      <div id="eqBandsGrid" class="eq-bands-grid"></div>
+        <!-- 10-Band Vertical Sliders -->
+        <div id="eqBandsGrid" class="eq-bands-grid"></div>
 
-      <!-- Sound Effect & Acoustic Modes -->
-      <div class="eq-header-row" style="margin-top:16px;">
-        <h3>Sound Effect</h3>
-        <label class="switch">
-          <input type="checkbox" id="fxMasterToggle" checked />
-          <span class="slider"></span>
-        </label>
-      </div>
+        <!-- Sound Effect Header -->
+        <div class="eq-header-row" style="margin-top:6px;">
+          <div class="eq-title-icon">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#a855f7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <h3>Sound Effect</h3>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="fxMasterToggle" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
 
-      <div class="fx-slider-row">
-        <span>Tempo</span>
-        <input type="range" id="tempoSlider" min="0.7" max="1.3" step="0.05" value="1.0" />
-        <span id="tempoVal">1.0x</span>
-      </div>
+        <div class="fx-slider-row">
+          <span>Tempo</span>
+          <input type="range" id="tempoSlider" min="0.7" max="1.3" step="0.05" value="1.0" />
+          <span id="tempoVal">1.0x</span>
+        </div>
 
-      <div class="fx-slider-row">
-        <span>Punch / Comp</span>
-        <input type="range" id="compSlider" min="0" max="12" step="1" value="4" />
-        <span id="compVal">4</span>
-      </div>
+        <div class="fx-slider-row">
+          <span>Punch / Comp</span>
+          <input type="range" id="compSlider" min="0" max="12" step="1" value="4" />
+          <span id="compVal">4</span>
+        </div>
 
-      <div id="acousticGrid" class="acoustic-grid">
-        <button class="ac-btn active" data-ac="pure">Pure</button>
-        <button class="ac-btn" data-ac="solid">Solid</button>
-        <button class="ac-btn" data-ac="around">Around</button>
-        <button class="ac-btn" data-ac="strong">Strong</button>
-        <button class="ac-btn" data-ac="steady">Steady</button>
-        <button class="ac-btn" data-ac="resonant">Resonant</button>
-        <button class="ac-btn" data-ac="amiable">Amiable</button>
-        <button class="ac-btn" data-ac="tall">Tall</button>
-        <button class="ac-btn" data-ac="color">Color</button>
-        <button class="ac-btn" data-ac="crisp">Crisp</button>
-        <button class="ac-btn" data-ac="bright">Bright</button>
-        <button class="ac-btn" data-ac="express">Express</button>
+        <!-- 12 Acoustic Mode Buttons with Icons -->
+        <div id="acousticGrid" class="acoustic-grid">
+          <button class="ac-btn active" data-ac="pure">
+            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2.3" stroke-linecap="round"><line x1="4" y1="10" x2="4" y2="14"/><line x1="8" y1="6" x2="8" y2="18"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="16" y1="7" x2="16" y2="17"/><line x1="20" y1="10" x2="20" y2="14"/></svg>
+            <span>Pure</span>
+          </button>
+          <button class="ac-btn" data-ac="solid">
+            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+            <span>Solid</span>
+          </button>
+          <button class="ac-btn" data-ac="around">
+            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2.2" stroke-dasharray="3 3"><circle cx="12" cy="12" r="8"/></svg>
+            <span>Around</span>
+          </button>
+          <button class="ac-btn" data-ac="strong">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span>Strong</span>
+          </button>
+          <button class="ac-btn" data-ac="steady">
+            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linecap="round"><polyline points="2 12 6 12 9 6 15 18 18 12 22 12"/></svg>
+            <span>Steady</span>
+          </button>
+          <button class="ac-btn" data-ac="resonant">
+            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2"><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg>
+            <span>Resonant</span>
+          </button>
+          <button class="ac-btn" data-ac="amiable">
+            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+            <span>Amiable</span>
+          </button>
+          <button class="ac-btn" data-ac="tall">
+            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2.4" stroke-linecap="round"><line x1="6" y1="18" x2="6" y2="14"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="8"/><line x1="18" y1="18" x2="18" y2="5"/></svg>
+            <span>Tall</span>
+          </button>
+          <button class="ac-btn" data-ac="color">
+            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+            <span>Color</span>
+          </button>
+          <button class="ac-btn" data-ac="crisp">
+            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round"><polygon points="6 3 18 3 22 9 12 21 2 9 6 3"/><line x1="2" y1="9" x2="22" y2="9"/><polyline points="12 21 8 9 12 3 16 9 12 21"/></svg>
+            <span>Crisp</span>
+          </button>
+          <button class="ac-btn" data-ac="bright">
+            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="6.34" y1="17.66" x2="4.93" y2="19.07"/><line x1="19.07" y1="4.93" x2="17.66" y2="6.34"/></svg>
+            <span>Bright</span>
+          </button>
+          <button class="ac-btn" data-ac="express">
+            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>
+            <span>Express</span>
+          </button>
+        </div>
+
+        <!-- Neon Divider Line -->
+        <div class="eq-neon-divider"></div>
+
+        <!-- Rotary Bass (Purple) & Treble (Cyan) Knobs (-10 dB to +10 dB) -->
+        <div class="eq-knobs-deck">
+          <div class="eq-knob-unit" id="bassKnobUnit">
+            <div class="eq-knob-ring-wrap">
+              <svg class="eq-knob-arc" viewBox="0 0 140 140">
+                <circle cx="70" cy="70" r="56" fill="none" stroke="rgba(168,85,247,0.22)" stroke-width="4" stroke-dasharray="3 4" />
+                <path id="bassArcPath" d="" fill="none" stroke="#a855f7" stroke-width="6" stroke-linecap="round" />
+              </svg>
+              <div class="eq-knob-dial" id="bassDial">
+                <span class="eq-knob-dot bass-dot" id="bassDot"></span>
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#a855f7" stroke-width="2.4" stroke-linecap="round">
+                  <line x1="4" y1="10" x2="4" y2="14"></line>
+                  <line x1="8" y1="6" x2="8" y2="18"></line>
+                  <line x1="12" y1="3" x2="12" y2="21"></line>
+                  <line x1="16" y1="7" x2="16" y2="17"></line>
+                  <line x1="20" y1="10" x2="20" y2="14"></line>
+                </svg>
+              </div>
+              <span class="knob-min-lbl">-10 dB</span>
+              <span class="knob-max-lbl">+10 dB</span>
+            </div>
+            <div class="eq-knob-pill bass-pill">Bass <small id="bassDbVal">0 dB</small></div>
+          </div>
+
+          <div class="eq-knobs-vsep"></div>
+
+          <div class="eq-knob-unit" id="trebleKnobUnit">
+            <div class="eq-knob-ring-wrap">
+              <svg class="eq-knob-arc" viewBox="0 0 140 140">
+                <circle cx="70" cy="70" r="56" fill="none" stroke="rgba(14,165,233,0.22)" stroke-width="4" stroke-dasharray="3 4" />
+                <path id="trebleArcPath" d="" fill="none" stroke="#0ea5e9" stroke-width="6" stroke-linecap="round" />
+              </svg>
+              <div class="eq-knob-dial" id="trebleDial">
+                <span class="eq-knob-dot treble-dot" id="trebleDot"></span>
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 18V5l12-2v13"></path>
+                  <circle cx="6" cy="18" r="3"></circle>
+                  <circle cx="18" cy="16" r="3"></circle>
+                </svg>
+              </div>
+              <span class="knob-min-lbl">-10 dB</span>
+              <span class="knob-max-lbl">+10 dB</span>
+            </div>
+            <div class="eq-knob-pill treble-pill">Treble <small id="trebleDbVal">0 dB</small></div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -227,6 +374,10 @@
         <div class="btn-row" style="margin-top:12px;">
           <button id="clearOfflineBtn" class="btn-chip">Clear Offline Cache (<span id="offlineCountStat">0</span>)</button>
           <button id="signOutBtn" class="btn-danger">Sign Out</button>
+          <div style="margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.08); display:flex; justify-content:space-between; align-items:center; font-size:12px; color:#94a3b8;">
+          <span>App Version</span>
+          <strong id="appVersionBadge" style="color:var(--accent, #14b8a6); letter-spacing:0.5px;">v4.6</strong>
+        </div>
         </div>
       </div>
 
@@ -273,10 +424,11 @@
         <h4>Pending Approvals (<span id="pendingCount">0</span>)</h4>
         <div id="adminPendingList" class="admin-sublist"></div>
 
-        <!-- Access Code Generator -->
+       <!-- Access Code Generator -->
         <h4>Generate Access Code</h4>
         <div class="inline-form">
           <input type="text" id="newCodeInput" placeholder="Custom Code (blank = auto)" />
+          <input type="email" id="newCodeEmail" placeholder="User Email (optional)" />
           <select id="newCodeRole">
             <option value="USER">USER</option>
             <option value="ADMIN">ADMIN</option>
@@ -285,14 +437,29 @@
         </div>
         <div id="adminCodesList" class="admin-sublist"></div>
 
+        <!-- Registered Users (Compact Clickable Cards) -->
+        <h4>Registered Users</h4>
+        <div id="adminUsersList" class="admin-sublist"></div>
+        </div>
+    
         <!-- Registered Users (Block / Unblock & Revoke) -->
         <h4>Registered Users</h4>
         <div id="adminUsersList" class="admin-sublist"></div>
       </div>
     </section>
+
+    <!-- ==================== 5. LIVE FM RADIO TAB ==================== -->
+    <section id="radioTab" class="tab-view scrollable-view">
+      <div class="search-wrap">
+        <input type="search" id="radioSearchInput" placeholder="Search FM station or language..." oninput="renderRadioList()" />
+        <span id="radioCountBadge" class="btn-chip">11 Stations</span>
+      </div>
+      <div id="radioListContainer" class="list-container"></div>
+    </section>
   </div>
 
   <div id="toast" class="toast hidden"></div>
   <script src="app.js"></script>
+ <script src="drive-pro.js"></script>
 </body>
 </html>
