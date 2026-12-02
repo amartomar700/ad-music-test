@@ -88,7 +88,11 @@
           <button id="offline-save-btn" class="neon-circle-btn" type="button" title="Save Offline">⬇</button>
           <button id="share-track-btn" class="neon-circle-btn glow-pink" type="button" title="Share Track">🔗</button>
         </div>
-
+<div class="main-vol-bar">
+  <span style="font-size:0.78rem;color:#9fb0c8;">VOL</span>
+  <input type="range" id="main-vol-slider" class="neon-seek" min="0" max="100" value="80" />
+  <span id="main-vol-label" style="font-size:0.78rem;min-width:34px;text-align:right;">80%</span>
+</div>
         <!-- PROGRESS BAR -->
         <div id="seek-section" class="progress-bar-row">
           <span id="current-time">0:00</span>
