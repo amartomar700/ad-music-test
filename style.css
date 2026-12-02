@@ -1,16 +1,17 @@
 :root {
-  --bg-deep: #040714;
-  --bg-mid: #090d26;
-  --glass: rgba(14, 20, 48, 0.72);
-  --glass-strong: rgba(18, 26, 62, 0.86);
-  --glass-border: rgba(120, 155, 255, 0.24);
+  --bg-deep: #030612;
+  --bg-mid: #080d24;
+  --glass-bg: rgba(14, 22, 54, 0.38);
+  --glass-bg-hover: rgba(22, 34, 82, 0.52);
+  --glass-border: rgba(165, 195, 255, 0.28);
+  --glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
   --cyan: #22e5ff;
   --blue: #3b82f6;
   --violet: #9333ea;
   --pink: #ec4899;
   --green: #22c55e;
   --text: #f8fafc;
-  --muted: #94a3b8;
+  --muted: #9fb0c8;
   --danger: #ef4444;
 }
 
@@ -25,10 +26,12 @@ html,
 body {
   width: 100%;
   height: 100%;
-  background:
-    radial-gradient(circle at 18% 45%, rgba(34, 229, 255, 0.14), transparent 42%),
-    radial-gradient(circle at 82% 45%, rgba(147, 51, 234, 0.18), transparent 45%),
-    radial-gradient(circle at 50% 0%, #111942 0%, var(--bg-mid) 45%, var(--bg-deep) 100%);
+  background-color: var(--bg-deep);
+  background-image:
+    radial-gradient(circle at 12% 38%, rgba(34, 229, 255, 0.24) 0%, transparent 45%),
+    radial-gradient(circle at 88% 42%, rgba(168, 85, 247, 0.26) 0%, transparent 48%),
+    radial-gradient(circle at 50% 88%, rgba(59, 130, 246, 0.22) 0%, transparent 50%),
+    linear-gradient(180deg, #070c22 0%, #040716 55%, #02040d 100%);
   color: var(--text);
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   overflow: hidden;
@@ -59,8 +62,9 @@ body {
   position: fixed;
   inset: 0;
   z-index: 150;
-  background: rgba(4, 7, 20, 0.92);
-  backdrop-filter: blur(16px);
+  background: rgba(3, 6, 18, 0.72);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -70,12 +74,14 @@ body {
 .login-card {
   width: 100%;
   max-width: 360px;
-  background: var(--glass-strong);
+  background: rgba(16, 25, 62, 0.55);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
   border: 1px solid var(--glass-border);
-  border-radius: 22px;
+  box-shadow: var(--glass-shine), 0 16px 40px rgba(0, 0, 0, 0.55);
+  border-radius: 24px;
   padding: 24px 20px;
   text-align: center;
-  box-shadow: 0 0 36px rgba(59, 130, 246, 0.22);
 }
 
 .login-logo {
@@ -83,7 +89,8 @@ body {
   height: 66px;
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid var(--cyan);
+  border: 2px solid rgba(34, 229, 255, 0.75);
+  box-shadow: 0 0 18px rgba(34, 229, 255, 0.35);
   margin-bottom: 10px;
 }
 
@@ -92,8 +99,9 @@ body {
   margin-top: 10px;
   padding: 11px 14px;
   border-radius: 14px;
-  border: 1px solid var(--glass-border);
-  background: rgba(7, 11, 28, 0.85);
+  border: 1px solid rgba(165, 195, 255, 0.22);
+  background: rgba(8, 13, 34, 0.48);
+  backdrop-filter: blur(10px);
   color: var(--text);
   font-size: 0.94rem;
   outline: none;
@@ -121,9 +129,11 @@ body {
 }
 
 .top-tab {
-  background: rgba(16, 24, 56, 0.72);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(130, 160, 255, 0.22);
+  background: rgba(16, 26, 64, 0.38);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shine);
   color: #e2e8f0;
   padding: 8px 4px;
   border-radius: 999px;
@@ -139,20 +149,25 @@ body {
 }
 
 .top-tab.active {
-  background: linear-gradient(90deg, #1d8bff 0%, #8b3dff 100%);
-  border-color: rgba(170, 220, 255, 0.75);
+  background: linear-gradient(90deg, rgba(29, 139, 255, 0.78) 0%, rgba(139, 61, 255, 0.78) 100%);
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  border-color: rgba(190, 230, 255, 0.75);
   color: #ffffff;
   font-weight: 700;
-  box-shadow: 0 0 18px rgba(59, 130, 246, 0.55), 0 0 24px rgba(147, 51, 234, 0.45);
+  box-shadow: var(--glass-shine), 0 0 20px rgba(59, 130, 246, 0.5), 0 0 26px rgba(147, 51, 234, 0.42);
 }
 
 /* BROADCAST BANNER */
 .broadcast-banner {
   margin: 4px 14px 0;
   padding: 7px 12px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: rgba(34, 229, 255, 0.14);
-  border: 1px solid rgba(34, 229, 255, 0.35);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(34, 229, 255, 0.38);
+  box-shadow: var(--glass-shine);
   font-size: 0.78rem;
   display: flex;
   align-items: center;
@@ -197,7 +212,7 @@ body {
   position: relative;
 }
 
-/* STATUS CAPSULE */
+/* STATUS GLASS PILL */
 .status-row {
   width: 100%;
   display: flex;
@@ -213,10 +228,11 @@ body {
   gap: 8px;
   padding: 7px 12px;
   border-radius: 999px;
-  background: rgba(13, 21, 50, 0.78);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(110, 150, 255, 0.25);
-  box-shadow: inset 0 0 12px rgba(34, 229, 255, 0.08);
+  background: rgba(15, 24, 58, 0.42);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shine), 0 8px 24px rgba(0, 0, 0, 0.35);
   font-size: 0.76rem;
 }
 
@@ -250,8 +266,9 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: rgba(9, 17, 40, 0.75);
-  border: 1px solid rgba(34, 229, 255, 0.28);
+  background: rgba(10, 18, 44, 0.45);
+  border: 1px solid rgba(34, 229, 255, 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
   border-radius: 999px;
   padding: 3px 10px;
   color: #bae6fd;
@@ -262,14 +279,14 @@ body {
 }
 
 .status-eq-bars {
-  color: #a855f7;
+  color: #c084fc;
   font-weight: 800;
   font-size: 0.85rem;
   letter-spacing: -1px;
   flex: 0 0 auto;
 }
 
-/* SEGMENTED MUSIC / RADIO PILL */
+/* SEGMENTED GLASS MUSIC / RADIO SWITCH */
 .mode-toggle-row {
   display: flex;
   justify-content: center;
@@ -282,9 +299,11 @@ body {
   width: 244px;
   padding: 3px;
   border-radius: 999px;
-  background: rgba(10, 16, 40, 0.85);
-  border: 1px solid rgba(120, 155, 255, 0.25);
-  box-shadow: 0 0 18px rgba(59, 130, 246, 0.16);
+  background: rgba(11, 18, 46, 0.45);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shine), 0 8px 22px rgba(0, 0, 0, 0.35);
 }
 
 .seg-btn {
@@ -305,9 +324,10 @@ body {
 }
 
 .seg-btn.active {
-  background: linear-gradient(90deg, #2563eb 0%, #9333ea 100%);
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.82) 0%, rgba(147, 51, 234, 0.82) 100%);
+  border: 1px solid rgba(185, 225, 255, 0.55);
   color: #ffffff;
-  box-shadow: 0 0 14px rgba(147, 51, 234, 0.55);
+  box-shadow: var(--glass-shine), 0 0 16px rgba(147, 51, 234, 0.55);
 }
 
 /* CENTER VISUALIZER + CIRCULAR COVER */
@@ -338,8 +358,8 @@ body {
   padding: 3px;
   background: linear-gradient(135deg, var(--cyan), #6366f1, var(--pink));
   box-shadow:
-    0 0 22px rgba(34, 229, 255, 0.35),
-    0 0 36px rgba(147, 51, 234, 0.35);
+    0 0 24px rgba(34, 229, 255, 0.38),
+    0 0 38px rgba(147, 51, 234, 0.38);
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -354,16 +374,17 @@ body {
   display: block;
 }
 
-/* GLASS TRACK TITLE CARD */
+/* PURE FROSTED GLASS TRACK TITLE CARD */
 .glass-title-card {
   width: 100%;
   max-width: 468px;
   padding: 10px 16px;
-  border-radius: 16px;
-  background: linear-gradient(180deg, rgba(24, 34, 78, 0.72) 0%, rgba(12, 18, 44, 0.82) 100%);
-  backdrop-filter: blur(14px);
-  border: 1px solid rgba(130, 165, 255, 0.25);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(28, 42, 92, 0.42) 0%, rgba(14, 22, 54, 0.32) 100%);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shine), 0 12px 28px rgba(0, 0, 0, 0.42);
   text-align: center;
   z-index: 4;
 }
@@ -386,7 +407,7 @@ body {
   text-overflow: ellipsis;
 }
 
-/* 6 CIRCULAR NEON ACTION BUTTONS */
+/* 6 CIRCULAR GLASS ACTION BUTTONS */
 .neon-actions-row {
   width: 100%;
   max-width: 440px;
@@ -401,9 +422,11 @@ body {
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: rgba(14, 22, 54, 0.78);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(125, 160, 255, 0.25);
+  background: rgba(16, 25, 60, 0.38);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shine), 0 6px 18px rgba(0, 0, 0, 0.32);
   color: #e2e8f0;
   font-size: 1rem;
   cursor: pointer;
@@ -413,25 +436,29 @@ body {
   transition: all 0.18s ease;
 }
 
+.neon-circle-btn:hover {
+  background: var(--glass-bg-hover);
+}
+
 .neon-circle-btn.glow-cyan {
-  border-color: var(--cyan);
+  border-color: rgba(34, 229, 255, 0.85);
   color: var(--cyan);
-  box-shadow: 0 0 14px rgba(34, 229, 255, 0.35);
+  box-shadow: var(--glass-shine), 0 0 16px rgba(34, 229, 255, 0.38);
 }
 
 .neon-circle-btn.glow-blue {
-  border-color: #60a5fa;
+  border-color: rgba(96, 165, 250, 0.88);
   color: #93c5fd;
-  box-shadow: 0 0 16px rgba(59, 130, 246, 0.45);
+  box-shadow: var(--glass-shine), 0 0 18px rgba(59, 130, 246, 0.48);
 }
 
 .neon-circle-btn.glow-pink {
-  border-color: var(--pink);
+  border-color: rgba(236, 72, 153, 0.85);
   color: #f472b6;
-  box-shadow: 0 0 14px rgba(236, 72, 153, 0.35);
+  box-shadow: var(--glass-shine), 0 0 16px rgba(236, 72, 153, 0.38);
 }
 
-/* PROGRESS BAR */
+/* GLASS PROGRESS BAR */
 .progress-bar-row {
   width: 100%;
   max-width: 468px;
@@ -449,7 +476,7 @@ body {
   appearance: none;
   height: 5px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #a855f7 0%, #22e5ff 55%, rgba(148, 163, 184, 0.28) 55%);
+  background: linear-gradient(90deg, #a855f7 0%, #22e5ff 55%, rgba(165, 195, 255, 0.22) 55%);
   outline: none;
   cursor: pointer;
 }
@@ -462,11 +489,11 @@ body {
   border-radius: 50%;
   background: #ffffff;
   border: 2px solid var(--cyan);
-  box-shadow: 0 0 12px var(--cyan);
+  box-shadow: 0 0 14px var(--cyan);
   cursor: pointer;
 }
 
-/* BOTTOM TRANSPORT (-10s | Prev | Center Play | Next | +10s) */
+/* BOTTOM GLASS TRANSPORT (-10s | Prev | Center Play | Next | +10s) */
 .bottom-transport-row {
   width: 100%;
   max-width: 450px;
@@ -480,8 +507,11 @@ body {
 .glass-skip-pill {
   padding: 8px 15px;
   border-radius: 999px;
-  background: rgba(14, 22, 54, 0.8);
-  border: 1px solid rgba(125, 160, 255, 0.26);
+  background: rgba(16, 25, 60, 0.38);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shine), 0 6px 18px rgba(0, 0, 0, 0.32);
   color: #e2e8f0;
   font-size: 0.82rem;
   font-weight: 700;
@@ -492,8 +522,11 @@ body {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: rgba(14, 22, 54, 0.78);
-  border: 1px solid rgba(125, 160, 255, 0.25);
+  background: rgba(16, 25, 60, 0.38);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shine), 0 6px 18px rgba(0, 0, 0, 0.32);
   color: #f8fafc;
   font-size: 1.05rem;
   cursor: pointer;
@@ -509,7 +542,7 @@ body {
   padding: 3px;
   background: linear-gradient(135deg, var(--cyan), #3b82f6, var(--violet));
   border: none;
-  box-shadow: 0 0 24px rgba(34, 229, 255, 0.45), 0 0 32px rgba(147, 51, 234, 0.45);
+  box-shadow: 0 0 24px rgba(34, 229, 255, 0.45), 0 0 34px rgba(147, 51, 234, 0.45);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -520,7 +553,10 @@ body {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: rgba(9, 15, 38, 0.92);
+  background: rgba(10, 17, 44, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -536,13 +572,13 @@ body {
   right: 0;
   bottom: 0;
   height: 22px;
-  background: linear-gradient(90deg, transparent, rgba(34, 229, 255, 0.45), rgba(147, 51, 234, 0.45), transparent);
-  filter: blur(3px);
+  background: linear-gradient(90deg, transparent, rgba(34, 229, 255, 0.5), rgba(147, 51, 234, 0.5), transparent);
+  filter: blur(4px);
   pointer-events: none;
   z-index: 1;
 }
 
-/* SECONDARY TABS (TRACKS, EQ, SETTINGS, RADIO) */
+/* SECONDARY GLASS TABS (TRACKS, EQ, SETTINGS, RADIO) */
 .glass-scroll-view {
   padding: 12px 14px 24px;
   gap: 11px;
@@ -557,8 +593,10 @@ body {
   padding: 10px 14px;
   border-radius: 14px;
   border: 1px solid var(--glass-border);
-  background: rgba(12, 19, 46, 0.82);
-  backdrop-filter: blur(10px);
+  background: rgba(13, 21, 52, 0.42);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  box-shadow: var(--glass-shine);
   color: var(--text);
   font-size: 0.9rem;
   outline: none;
@@ -577,8 +615,11 @@ body {
 }
 
 .glass-chip {
-  background: rgba(15, 23, 54, 0.78);
+  background: rgba(16, 26, 62, 0.4);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shine);
   color: #cbd5e1;
   padding: 6px 13px;
   border-radius: 999px;
@@ -588,8 +629,8 @@ body {
 }
 
 .glass-chip.active {
-  background: linear-gradient(90deg, #2563eb, #9333ea);
-  border-color: rgba(170, 220, 255, 0.7);
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.82), rgba(147, 51, 234, 0.82));
+  border-color: rgba(185, 225, 255, 0.65);
   color: #ffffff;
 }
 
@@ -605,15 +646,21 @@ body {
   gap: 12px;
   padding: 9px 12px;
   border-radius: 16px;
-  background: var(--glass);
-  backdrop-filter: blur(12px);
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
   border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shine), 0 8px 22px rgba(0, 0, 0, 0.3);
   cursor: pointer;
 }
 
+.glass-item-card:hover {
+  background: var(--glass-bg-hover);
+}
+
 .glass-item-card.active-song {
-  border-color: var(--cyan);
-  box-shadow: 0 0 16px rgba(34, 229, 255, 0.22);
+  border-color: rgba(34, 229, 255, 0.8);
+  box-shadow: var(--glass-shine), 0 0 18px rgba(34, 229, 255, 0.25);
 }
 
 .glass-item-thumb {
@@ -647,10 +694,12 @@ body {
 }
 
 .glass-panel {
-  background: var(--glass);
-  backdrop-filter: blur(14px);
+  background: var(--glass-bg);
+  backdrop-filter: blur(18px) saturate(155%);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
   border: 1px solid var(--glass-border);
-  border-radius: 18px;
+  box-shadow: var(--glass-shine), 0 12px 28px rgba(0, 0, 0, 0.36);
+  border-radius: 20px;
   padding: 15px;
   display: flex;
   flex-direction: column;
@@ -670,9 +719,11 @@ body {
   gap: 2px;
   align-items: center;
   padding: 10px 4px;
-  background: rgba(8, 12, 30, 0.65);
+  background: rgba(9, 15, 38, 0.38);
+  backdrop-filter: blur(10px);
   border-radius: 14px;
-  border: 1px solid rgba(120, 155, 255, 0.16);
+  border: 1px solid rgba(165, 195, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 .eq-band-col {
@@ -727,9 +778,10 @@ body {
   align-items: center;
   gap: 6px;
   padding: 10px;
-  border-radius: 14px;
-  background: rgba(8, 12, 30, 0.6);
-  border: 1px solid rgba(120, 155, 255, 0.16);
+  border-radius: 16px;
+  background: rgba(9, 15, 38, 0.36);
+  border: 1px solid rgba(165, 195, 255, 0.18);
+  box-shadow: var(--glass-shine);
 }
 
 .dial-box input[type="range"] {
@@ -761,9 +813,10 @@ body {
 }
 
 .primary-btn {
-  background: linear-gradient(90deg, #2563eb, #9333ea);
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.82), rgba(147, 51, 234, 0.82));
   color: #ffffff;
-  border: 1px solid rgba(170, 220, 255, 0.5);
+  border: 1px solid rgba(185, 225, 255, 0.55);
+  box-shadow: var(--glass-shine), 0 6px 18px rgba(59, 130, 246, 0.3);
 }
 
 .primary-btn.sm {
@@ -772,19 +825,24 @@ body {
 }
 
 .secondary-btn {
-  background: rgba(15, 23, 54, 0.82);
+  background: rgba(16, 26, 62, 0.42);
+  backdrop-filter: blur(12px);
   color: #e2e8f0;
   border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shine);
 }
 
 .danger-btn {
-  background: rgba(239, 68, 68, 0.2);
+  background: rgba(239, 68, 68, 0.22);
+  backdrop-filter: blur(12px);
   color: #fecaca;
-  border: 1px solid rgba(239, 68, 68, 0.45);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  box-shadow: var(--glass-shine);
 }
 
 .badge-admin {
-  background: linear-gradient(90deg, #2563eb, #9333ea);
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.85), rgba(147, 51, 234, 0.85));
+  border: 1px solid rgba(185, 225, 255, 0.5);
   color: #ffffff;
   font-size: 0.72rem;
   font-weight: 800;
@@ -792,12 +850,17 @@ body {
   border-radius: 999px;
 }
 
-/* CAR / DRIVE MODE OVERLAY */
+/* CAR / DRIVE MODE GLASS OVERLAY */
 .drive-overlay {
   position: fixed;
   inset: 0;
   z-index: 140;
-  background: radial-gradient(circle at 50% 40%, #151038 0%, #040714 100%);
+  background:
+    radial-gradient(circle at 20% 50%, rgba(34, 229, 255, 0.16), transparent 45%),
+    radial-gradient(circle at 80% 50%, rgba(147, 51, 234, 0.2), transparent 48%),
+    rgba(4, 7, 20, 0.84);
+  backdrop-filter: blur(22px) saturate(155%);
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -812,6 +875,12 @@ body {
 
 .drive-center-box {
   text-align: center;
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shine);
 }
 
 .drive-center-box h2 {
@@ -826,9 +895,11 @@ body {
 
 .drive-controls-grid button {
   padding: 16px 8px;
-  border-radius: 16px;
-  background: var(--glass-strong);
+  border-radius: 18px;
+  background: rgba(16, 25, 60, 0.45);
+  backdrop-filter: blur(16px);
   border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shine);
   color: #ffffff;
   font-size: 1.15rem;
   font-weight: 800;
@@ -836,6 +907,6 @@ body {
 }
 
 .drive-controls-grid .drive-main-play {
-  background: linear-gradient(90deg, #2563eb, #9333ea);
-  border-color: var(--cyan);
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.82), rgba(147, 51, 234, 0.82));
+  border-color: rgba(34, 229, 255, 0.75);
 }
