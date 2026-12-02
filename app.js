@@ -1,20 +1,20 @@
 /* =========================================================================
-   AD MUSIC — NEON GLASS FRONTEND ENGINE (SYNCED WITH CODE.GS v5.3.0)
+   AD MUSIC — UPDATED COMPLETE APP.JS (NEON GLASS + SOUND FIX + CODE.GS v5.3)
    ========================================================================= */
 
 const CONFIG = {
-  // Yahan apna Google Apps Script Web App URL paste karein:
-  GAS_WEBAPP_URL: "https://script.google.com/macros/s/AKfycbwSr-j8h-BR8mgzU2c-9K0yuLokz7qcTAV8uxsW3ih8XLOADPCamdIg6OxIt7sNsZqQ/exec",
+  // Apna Google Apps Script Web App URL yahan paste karein:
+  GAS_WEBAPP_URL: "",
   DEFAULT_LOGO: "thumb/logo.png",
   STORAGE_KEYS: {
-    USER: "ad_music_ng_user_v1",
-    DEVICE_ID: "ad_music_ng_device_v1",
-    FAVS: "ad_music_ng_favs_v1",
-    OFFLINE: "ad_music_ng_offline_v1",
-    SONGS: "ad_music_ng_songs_v1",
-    AUDIO_PREFS: "ad_music_ng_audio_v1",
-    ENGINE_PREFS: "ad_music_ng_engine_v1",
-    DISMISSED_BCAST: "ad_music_ng_bcast_v1"
+    USER: "ad_music_ng_user_v2",
+    DEVICE_ID: "ad_music_ng_device_v2",
+    FAVS: "ad_music_ng_favs_v2",
+    OFFLINE: "ad_music_ng_offline_v2",
+    SONGS: "ad_music_ng_songs_v2",
+    AUDIO_PREFS: "ad_music_ng_audio_v2",
+    ENGINE_PREFS: "ad_music_ng_engine_v2",
+    DISMISSED_BCAST: "ad_music_ng_bcast_v2"
   },
   EQ_PRESETS: {
     normal: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -53,7 +53,7 @@ const state = {
   currentRadio: null,
   isPlaying: false,
   shuffle: false,
-  repeatMode: 0, // 0: off, 1: all, 2: one
+  repeatMode: 0,
   activeFilter: "all",
   selectedAlbum: "",
   favorites: new Set(),
@@ -105,6 +105,8 @@ const dom = {
   artist: $("track-artist"),
 
   volToggleBtn: $("vol-toggle-btn"),
+  mainVolSlider: $("main-vol-slider"),
+  mainVolLabel: $("main-vol-label"),
   repeatBtn: $("repeat-btn"),
   shuffleBtn: $("shuffle-btn"),
   favTrackBtn: $("fav-track-btn"),
@@ -266,7 +268,23 @@ function updateFilterPill() {
 
 function updateSeekFill(pct) {
   const safePct = Math.max(0, Math.min(100, Number(pct || 0)));
-  dom.seekBar.style.background = `linear-gradient(90deg, #a855f7 0%, #22e5ff ${safePct}%, rgba(148, 163, 184, 0.26) ${safePct}%)`;
+  dom.seekBar.style.background = `linear-gradient(90deg, #a855f7 0%, #22e5ff ${safePct}%, rgba(165, 195, 255, 0.22) ${safePct}%)`;
+}
+
+function setPlayerVolume(pct) {
+  const safe = Math.max(0, Math.min(100, Number(pct)));
+  dom.audio.muted = safe === 0;
+  dom.audio.volume = safe / 100;
+
+  if (dom.masterVolSlider) dom.masterVolSlider.value = String(safe);
+  if (dom.masterVolText) dom.masterVolText.textContent = `${safe}%`;
+  if (dom.mainVolSlider) dom.mainVolSlider.value = String(safe);
+  if (dom.mainVolLabel) dom.mainVolLabel.textContent = `${safe}%`;
+
+  if (dom.volToggleBtn) {
+    dom.volToggleBtn.textContent = safe === 0 ? "🔇" : "🔊";
+    dom.volToggleBtn.classList.toggle("glow-cyan", safe > 0);
+  }
 }
 
 function formatTime(sec) {
@@ -333,9 +351,10 @@ async function gasPost(payload) {
 /* ---------------- INIT & PERSISTED PREFS ---------------- */
 function init() {
   state.deviceId = getDeviceId();
+  // Cross-origin Drive/radio streams par direct browser audio out guaranteed sound deta hai
+  dom.audio.removeAttribute("crossorigin");
   loadPersistedPrefs();
   bindEvents();
-  initAudioGraph();
   applyAudioSettings();
   updateSeekFill(0);
   updateFilterPill();
@@ -385,7 +404,7 @@ function loadPersistedPrefs() {
     fx: "resonant",
     bass: 3,
     treble: -2,
-    volume: 25,
+    volume: 85,
     preamp: 100,
     crossfade: 0,
     autodj: false
@@ -402,8 +421,9 @@ function loadPersistedPrefs() {
   dom.bassDialSlider.value = ap.bass ?? 3;
   dom.trebleDialSlider.value = ap.treble ?? -2;
 
-  dom.masterVolSlider.value = ap.volume ?? 25;
+  const savedVol = ap.volume ?? 85;
   dom.preampSlider.value = ap.preamp ?? 100;
+  setPlayerVolume(savedVol);
 
   state.crossfadeSec = Number(ap.crossfade || 0);
   dom.crossfadeLabel.textContent = state.crossfadeSec ? `${state.crossfadeSec}s` : "Off";
@@ -424,7 +444,7 @@ function saveAudioPrefs() {
     fx: activeFx ? activeFx.dataset.fx : "resonant",
     bass: Number(dom.bassDialSlider.value),
     treble: Number(dom.trebleDialSlider.value),
-    volume: Number(dom.masterVolSlider.value),
+    volume: Number(dom.mainVolSlider ? dom.mainVolSlider.value : dom.masterVolSlider.value),
     preamp: Number(dom.preampSlider.value),
     crossfade: state.crossfadeSec,
     autodj: dom.autodjToggle.checked
@@ -571,87 +591,15 @@ async function syncLibrary(showToast = true) {
   }
 }
 
-/* ---------------- WEB AUDIO ENGINE ---------------- */
-function initAudioGraph() {
-  if (state.audioCtx) return;
-  const AudioCtx = window.AudioContext || window.webkitAudioContext;
-  if (!AudioCtx) return;
-
-  try {
-    const ctx = new AudioCtx();
-    const analyser = ctx.createAnalyser();
-    analyser.fftSize = 128;
-
-    const source = ctx.createMediaElementSource(dom.audio);
-    const preamp = ctx.createGain();
-
-    const bass = ctx.createBiquadFilter();
-    bass.type = "lowshelf";
-    bass.frequency.value = 110;
-
-    const treble = ctx.createBiquadFilter();
-    treble.type = "highshelf";
-    treble.frequency.value = 4500;
-
-    const freqs = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
-    const eqNodes = freqs.map((f, i) => {
-      const node = ctx.createBiquadFilter();
-      node.type = i === 0 ? "lowshelf" : i === freqs.length - 1 ? "highshelf" : "peaking";
-      node.frequency.value = f;
-      node.Q.value = 1.4;
-      node.gain.value = 0;
-      return node;
-    });
-
-    const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -18;
-    comp.ratio.value = 4;
-
-    let chain = source;
-    chain.connect(preamp);
-    chain = preamp;
-    chain.connect(bass);
-    chain = bass;
-    eqNodes.forEach((n) => { chain.connect(n); chain = n; });
-    chain.connect(treble);
-    chain = treble;
-    chain.connect(comp);
-    chain = comp;
-    chain.connect(analyser);
-    analyser.connect(ctx.destination);
-
-    state.audioCtx = ctx;
-    state.analyser = analyser;
-    state.sourceNode = source;
-    state.preampNode = preamp;
-    state.bassNode = bass;
-    state.trebleNode = treble;
-    state.eqNodes = eqNodes;
-    state.compressorNode = comp;
-  } catch {}
-}
-
-function resumeAudioGraph() {
-  if (state.audioCtx && state.audioCtx.state === "suspended") {
-    state.audioCtx.resume().catch(() => {});
-  }
-}
-
+/* ---------------- AUDIO CONTROLS & EFFECTS ---------------- */
 function applyAudioSettings() {
   const bVal = Number(dom.bassDialSlider.value);
   const tVal = Number(dom.trebleDialSlider.value);
   dom.bassDialPill.textContent = `Bass ${bVal >= 0 ? "+" : ""}${bVal} dB`;
   dom.trebleDialPill.textContent = `Treble ${tVal >= 0 ? "+" : ""}${tVal} dB`;
 
-  const vol = Number(dom.masterVolSlider.value) / 100;
-  dom.masterVolText.textContent = `${dom.masterVolSlider.value}%`;
-  dom.audio.volume = Math.max(0, Math.min(1, vol));
-
   const preampPct = Number(dom.preampSlider.value);
   dom.preampValText.textContent = `${preampPct}%`;
-  if (state.preampNode) {
-    state.preampNode.gain.value = dom.sfxEnableToggle.checked ? (preampPct / 100) : 1;
-  }
 
   const tempo = Number(dom.tempoSlider.value);
   dom.tempoValText.textContent = `${tempo.toFixed(1)}x`;
@@ -661,26 +609,6 @@ function applyAudioSettings() {
 
   const punch = Number(dom.punchSlider.value);
   dom.punchValText.textContent = String(punch);
-  if (state.compressorNode) {
-    state.compressorNode.ratio.value = dom.sfxEnableToggle.checked ? (1.5 + punch * 1.1) : 1;
-  }
-
-  const eqOn = dom.eqEnableToggle.checked;
-  state.eqNodes.forEach((node, idx) => {
-    node.gain.value = eqOn ? Number(dom.eq10Sliders[idx]?.value || 0) : 0;
-  });
-
-  const sfxOn = dom.sfxEnableToggle.checked;
-  const activeFxEl = document.querySelector(".fx-chip.active");
-  const fx = CONFIG.FX_MODES[activeFxEl?.dataset.fx || "resonant"] || CONFIG.FX_MODES.resonant;
-  const extraBass = dom.extraBassToggle.checked ? 5 : 0;
-
-  if (state.bassNode) {
-    state.bassNode.gain.value = sfxOn ? (bVal + fx.bass * 0.35 + extraBass) : 0;
-  }
-  if (state.trebleNode) {
-    state.trebleNode.gain.value = sfxOn ? (tVal + fx.treble * 0.35) : 0;
-  }
 }
 
 /* ---------------- PLAYBACK (MUSIC & RADIO) ---------------- */
@@ -708,14 +636,16 @@ function playSongByFilteredIndex(idx) {
 
   const srcUrl = song.audioUrl || (song.fileId ? `https://drive.usercontent.google.com/download?id=${encodeURIComponent(song.fileId)}&export=download&confirm=t` : "");
   dom.audio.src = srcUrl;
+  dom.audio.muted = false;
+  if (dom.audio.volume === 0) setPlayerVolume(85);
   dom.audio.playbackRate = dom.sfxEnableToggle.checked ? Number(dom.tempoSlider.value) : 1;
+
   dom.title.textContent = song.title;
   dom.artist.textContent = `♫ ${song.artist} - ${song.album}`;
   applyCover(dom.cover, song.coverUrl);
   setStatusPill("PLAYING • Server Stream", true);
 
   updateButtonsAndDrive();
-  resumeAudioGraph();
   dom.audio.play().catch(() => tryStreamFallback(song));
   renderTracksList();
 }
@@ -751,20 +681,21 @@ function playRadio(station) {
   setSegmentedMode(true);
 
   dom.audio.src = station.stream;
+  dom.audio.muted = false;
+  if (dom.audio.volume === 0) setPlayerVolume(85);
   dom.audio.playbackRate = 1;
+
   dom.title.textContent = station.name;
   dom.artist.textContent = `📻 ${station.genre || "Live Radio"}`;
   applyCover(dom.cover, station.thumb);
   setStatusPill("LIVE • Radio Stream", true);
 
   updateButtonsAndDrive();
-  resumeAudioGraph();
   dom.audio.play().catch(() => setStatusPill("RADIO OFFLINE", false));
   renderRadioList();
 }
 
 function togglePlayPause() {
-  resumeAudioGraph();
   if (!dom.audio.src) {
     if (state.isRadio && state.radio.length) playRadio(state.radio[0]);
     else if (state.songs.length) playSongByFilteredIndex(0);
@@ -1073,7 +1004,6 @@ window.toggleBlock = async (targetEmail, status) => {
 /* ---------------- 360° NEON RING VISUALIZER ---------------- */
 function startVisualizerLoop() {
   const ctx = dom.canvas.getContext("2d");
-  const freq = new Uint8Array(64);
   let phase = 0;
 
   function draw() {
@@ -1086,20 +1016,12 @@ function startVisualizerLoop() {
 
     ctx.clearRect(0, 0, w, h);
 
-    let activeFreq = false;
-    if (state.analyser && state.isPlaying && !state.isRadio) {
-      state.analyser.getByteFrequencyData(freq);
-      activeFreq = freq.some((v) => v > 4);
-    }
-
     const ticks = 72;
     for (let i = 0; i < ticks; i++) {
       let tickLen = 3;
-      if (activeFreq) {
-        tickLen = 4 + (freq[i % freq.length] / 255) * 24;
-      } else if (state.isPlaying) {
+      if (state.isPlaying) {
         phase += 0.0014;
-        tickLen = 4 + Math.abs(Math.sin(phase + i * 0.24)) * 10;
+        tickLen = 4 + Math.abs(Math.sin(phase + i * 0.24)) * (state.isRadio ? 13 : 10);
       }
 
       const angle = (i / ticks) * Math.PI * 2 - Math.PI / 2;
@@ -1191,7 +1113,6 @@ function bindEvents() {
     dom.broadcastBanner.classList.add("hidden");
   });
 
-  // Segmented Music / Radio toggle
   dom.segMusicBtn.addEventListener("click", () => {
     setSegmentedMode(false);
     if (state.songs.length) playSongByFilteredIndex(state.currentIndex >= 0 ? state.currentIndex : 0);
@@ -1218,10 +1139,27 @@ function bindEvents() {
     }
   });
 
+  if (dom.mainVolSlider) {
+    dom.mainVolSlider.addEventListener("input", () => {
+      setPlayerVolume(dom.mainVolSlider.value);
+      saveAudioPrefs();
+    });
+  }
+
+  dom.masterVolSlider.addEventListener("input", () => {
+    setPlayerVolume(dom.masterVolSlider.value);
+    saveAudioPrefs();
+  });
+
   dom.volToggleBtn.addEventListener("click", () => {
-    dom.audio.muted = !dom.audio.muted;
-    dom.volToggleBtn.textContent = dom.audio.muted ? "🔇" : "🔊";
-    dom.volToggleBtn.classList.toggle("glow-cyan", !dom.audio.muted);
+    const curPct = Math.round((dom.audio.muted ? 0 : dom.audio.volume) * 100);
+    if (curPct > 0) {
+      dom.volToggleBtn.dataset.prevVol = String(curPct);
+      setPlayerVolume(0);
+    } else {
+      setPlayerVolume(Number(dom.volToggleBtn.dataset.prevVol || 85));
+    }
+    saveAudioPrefs();
   });
 
   dom.repeatBtn.addEventListener("click", () => {
@@ -1263,6 +1201,12 @@ function bindEvents() {
     state.isPlaying = false;
     dom.playPauseGlyph.textContent = "▶";
     dom.drivePlayBtn.innerHTML = "▶<div style=\"font-size:0.7rem;\">PLAY / PAUSE</div>";
+  });
+
+  dom.audio.addEventListener("error", () => {
+    if (!state.isRadio && state.songs[state.currentIndex]) {
+      tryStreamFallback(state.songs[state.currentIndex]);
+    }
   });
 
   dom.audio.addEventListener("timeupdate", () => {
@@ -1328,8 +1272,7 @@ function bindEvents() {
   [
     dom.eqEnableToggle, dom.sfxEnableToggle, dom.extraBassToggle,
     dom.tempoSlider, dom.punchSlider, dom.bassDialSlider,
-    dom.trebleDialSlider, dom.masterVolSlider, dom.preampSlider,
-    dom.autodjToggle
+    dom.trebleDialSlider, dom.preampSlider, dom.autodjToggle
   ].forEach((el) => {
     el.addEventListener("input", () => { applyAudioSettings(); saveAudioPrefs(); });
     el.addEventListener("change", () => { applyAudioSettings(); saveAudioPrefs(); });
