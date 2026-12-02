@@ -1,5 +1,5 @@
 /**
- * AD Music PWA — Clean Modular Engine (v4.2)
+ * AD Music PWA — Clean Modular Engine (v1.0)
  * Features: .webm + .webp fast rendering, 100-200% Auto-Unlock Boost, RAM Preload (Next 2),
  * Smart 2s Silence Auto-Skip, 10-Band Web Audio EQ, Quota-Safe LocalStorage, Admin Controls
  */
