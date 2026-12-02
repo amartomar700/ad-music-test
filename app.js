@@ -4,7 +4,7 @@
 
 const CONFIG = {
   // Yahan apna Google Apps Script Web App URL paste karein:
-  GAS_WEBAPP_URL: "",
+  GAS_WEBAPP_URL: "https://script.google.com/macros/s/AKfycbwSr-j8h-BR8mgzU2c-9K0yuLokz7qcTAV8uxsW3ih8XLOADPCamdIg6OxIt7sNsZqQ/exec",
   DEFAULT_LOGO: "thumb/logo.png",
   STORAGE_KEYS: {
     USER: "ad_music_ng_user_v1",
