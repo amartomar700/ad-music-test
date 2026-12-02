@@ -1,4 +1,4 @@
-const CACHE_NAME = "ad-music-v3.0.0";
+const CACHE_NAME = "ad-music-v4.0.0";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
