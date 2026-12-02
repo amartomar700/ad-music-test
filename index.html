@@ -3,463 +3,227 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090a0f" />
   <title>AD Music</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%2314b8a6'/><text x='50' y='64' font-size='44' font-weight='bold' text-anchor='middle' fill='%230b1315' font-family='sans-serif'>AD</text></svg>" />
+  <link rel="icon" type="image/png" href="thumb/logo.png" />
+  <link rel="apple-touch-icon" href="thumb/logo.png" />
   <link rel="stylesheet" href="style.css" />
-  <style>
-    /* Force 5 equal pills in the exact same top header space */
-    .top-nav {
-      display: grid !important;
-      grid-template-columns: repeat(5, 1fr) !important;
-      gap: 6px !important;
-      width: 100% !important;
-      box-sizing: border-box !important;
-    }
-    .top-nav .nav-tab {
-      width: 100% !important;
-      min-width: 0 !important;
-      padding: 8px 2px !important;
-      font-size: 12px !important;
-      text-align: center !important;
-      white-space: nowrap !important;
-      overflow: hidden !important;
-      text-overflow: ellipsis !important;
-    }
-  </style>
 </head>
 <body>
-  <!-- AUTH SCREEN -->
-  <div id="authScreen" class="auth-overlay hidden">
-    <div class="auth-card">
-      <img src="logo.png" onerror="this.style.display='none'" class="auth-logo" alt="AD" />
+  <!-- LOGIN OVERLAY (Matches Code.gs handleUnifiedAuth_) -->
+  <div id="login-screen" class="login-overlay hidden">
+    <div class="login-card">
+      <img src="thumb/logo.png" alt="AD Music" class="login-logo" />
       <h2>AD Music</h2>
-      <p class="muted">Sign in with your registered email or Access Code</p>
-      <input type="email" id="authEmail" placeholder="Email Address" required />
-      <input type="text" id="authName" placeholder="Full Name (Required for new users)" />
-      <input type="password" id="authCode" placeholder="Enter Access Code" />
-      <button id="authSubmitBtn" class="btn-primary full-w">Continue</button>
-      <p id="authError" class="error-text"></p>
+      <p class="muted">Apna Email aur Access Code daalkar sign in karein</p>
+      <input type="text" id="login-name-input" placeholder="Your Name (Optional)" autocomplete="name" />
+      <input type="email" id="login-email-input" placeholder="Email Address (Required)" autocomplete="email" />
+      <input type="text" id="access-code-input" placeholder="Access Code (First-time users)" autocomplete="off" />
+      <button id="login-btn" class="primary-btn" style="width:100%;margin-top:14px;">Sign In</button>
+      <p id="login-error" class="error-text"></p>
     </div>
   </div>
 
   <!-- MAIN APP SHELL -->
-  <div id="appShell" class="app-shell">
-    <!-- CLEAN 5-TAB TOP HEADER -->
+  <div id="app-shell" class="app-shell">
+    <!-- TOP NAVIGATION BAR -->
     <header class="top-nav">
-      <button class="nav-tab active" data-tab="playerTab">Player</button>
-      <button class="nav-tab" data-tab="tracksTab">Tracks</button>
-      <button class="nav-tab" data-tab="eqTab">EQ</button>
-      <button class="nav-tab" data-tab="settingsTab">Settings</button>
-      <button class="nav-tab" data-tab="radioTab">Radio</button>
+      <div class="brand">
+        <img src="thumb/logo.png" alt="Logo" class="nav-logo" />
+        <span>AD MUSIC</span>
+      </div>
+      <nav class="nav-tabs">
+        <button class="tab-btn active" data-tab="player">Player</button>
+        <button class="tab-btn" data-tab="tracks">Tracks</button>
+        <button class="tab-btn" data-tab="radio">Radio</button>
+        <button class="tab-btn" data-tab="eq">EQ</button>
+        <button class="tab-btn" data-tab="settings">Settings</button>
+      </nav>
     </header>
 
-    <!-- ==================== 1. PLAYER TAB (ZERO-SCROLL 100dvh) ==================== -->
-    <main id="playerTab" class="tab-view active player-view">
-     <!-- Line 44 (<div class="now-playing-label">NOW PLAYING</div>) ko REPLACE karein: -->
-<div class="ad-mode-switch-bar">
-  <span class="ad-mode-lbl active" id="modeLblMusic">MUSIC</span>
-  <label class="ad-reactor-switch" title="Left: Music Player | Right: Live FM Radio">
-    <input type="checkbox" id="modeReactorToggle" class="ad-reactor-input" />
-    <div class="ad-reactor-casing">
-      <div class="ad-reactor-track">
-        <div class="ad-plasma-beam"></div>
-      </div>
-      <div class="ad-reactor-slider">
-        <div class="ad-slider-vents"></div>
-        <div class="ad-reactor-core">
-          <div class="ad-core-inner"></div>
-        </div>
-      </div>
+    <!-- BROADCAST NOTICE BAR -->
+    <div id="broadcast-banner" class="hidden" style="background:rgba(0,245,212,0.12);border-bottom:1px solid rgba(0,245,212,0.3);padding:6px 14px;font-size:0.82rem;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <span id="broadcast-text"></span>
+      <button id="dismiss-broadcast-btn" style="background:none;border:none;color:#00f5d4;cursor:pointer;font-weight:700;">✕</button>
     </div>
-  </label>
-  <span class="ad-mode-lbl" id="modeLblRadio">RADIO</span>
-</div>
 
-      <!-- Center Cover Art -->
-      <div class="cover-stage">
-        <div id="coverBox" class="cover-box">
-          <img id="playerCoverImg" src="" alt="Cover" />
-          <div id="playerCoverFallback" class="cover-fallback">AD</div>
-        </div>
-      </div>
-
-      <!-- Song Title & Artist -->
-      <div class="track-meta">
-        <h1 id="playerTitle" class="song-title">Select a Track</h1>
-        <p id="playerArtist" class="song-artist">AD Music Library</p>
-      </div>
-
-      <!-- Utility Action Row: Crisp SVG Icons -->
-      <div class="utility-row">
-        <button id="volToggleBtn" class="icon-btn" title="Volume & Boost">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-          </svg>
-        </button>
-
-        <span id="radioInlineStatus" class="radio-inline-status hidden"></span>
-
-        <button id="loopBtn" class="icon-btn" title="Repeat">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="17 1 21 5 17 9"></polyline>
-            <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
-            <polyline points="7 23 3 19 7 15"></polyline>
-            <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
-          </svg>
-        </button>
-
-        <button id="shuffleBtn" class="icon-btn" title="Shuffle">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="16 3 21 3 21 8"></polyline>
-            <line x1="4" y1="20" x2="21" y2="3"></line>
-            <polyline points="21 16 21 21 16 21"></polyline>
-            <line x1="15" y1="15" x2="21" y2="21"></line>
-            <line x1="4" y1="4" x2="9" y2="9"></line>
-          </svg>
-        </button>
-
-        <button id="favBtn" class="icon-btn" title="Favorite">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-          </svg>
-        </button>
-
-        <button id="offlineBtn" class="icon-btn" title="Save Offline">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="7 10 12 15 17 10"></polyline>
-            <line x1="12" y1="15" x2="12" y2="3"></line>
-          </svg>
-        </button>
-      </div>
-
-      <!-- Pop-up Volume (0-100%) + Auto-Unlocking Boost (100-200%) -->
-      <div id="volumeDrawer" class="volume-drawer hidden">
-        <div class="vol-line">
-          <span>Vol</span>
-          <input type="range" id="volSlider" min="0" max="100" value="100" />
-          <span id="volVal">100%</span>
-        </div>
-        <div id="boostLine" class="vol-line boost-line">
-          <span class="boost-tag">⚡ Boost</span>
-          <input type="range" id="boostSlider" min="100" max="200" value="100" />
-          <span id="boostVal">100%</span>
-        </div>
-      </div>
-
-      <!-- Timeline Seek Bar -->
-      <div class="seek-area">
-        <div class="time-labels">
-          <span id="currentTime">0:00</span>
-          <span id="totalTime">0:00</span>
-        </div>
-        <input type="range" id="seekSlider" min="0" max="100" value="0" step="0.1" />
-      </div>
-
-      <!-- Primary Transport Controls (-10s, Prev, Rotating Glowing logo.png, Next, +10s) -->
-      <div class="transport-row">
-        <button id="rew10Btn" class="skip-btn" title="-10 Seconds">-10s</button>
-        <button id="prevBtn" class="ctrl-btn" title="Previous">⏮</button>
-        <button id="playPauseBtn" class="logo-play-btn" title="Play / Pause">
-          <img src="logo.png" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" alt="Play" />
-          <span class="logo-text-fallback" style="display:none;">AD</span>
-        </button>
-        <button id="nextBtn" class="ctrl-btn" title="Next">⏭</button>
-        <button id="fwd10Btn" class="skip-btn" title="+10 Seconds">+10s</button>
-      </div>
-    </main>
-
-    <!-- ==================== 2. TRACKS TAB ==================== -->
-    <section id="tracksTab" class="tab-view scrollable-view">
-      <div class="search-wrap">
-        <input type="search" id="searchInput" placeholder="Search songs, artists, or albums..." />
-        <button id="resyncQuickBtn" class="btn-chip" title="Refresh Library">↻</button>
-      </div>
-
-      <div class="sub-tabs">
-        <button class="sub-tab active" data-sub="all">All Tracks</button>
-        <button class="sub-tab" data-sub="albums">Albums</button>
-        <button class="sub-tab" data-sub="favorites">Favorites</button>
-        <button class="sub-tab" data-sub="offline">Offline</button>
-      </div>
-
-      <div id="albumBackBar" class="album-back-bar hidden">
-        <button id="backToAlbumsBtn" class="btn-chip">← All Albums</button>
-        <span id="activeAlbumTitle" class="album-heading"></span>
-      </div>
-
-      <div id="tracksListContainer" class="list-container"></div>
-    </section>
-
-  <!-- ==================== 3. EQUALIZER TAB (NEON BASS & TREBLE DASHBOARD) ==================== -->
-    <section id="eqTab" class="tab-view scrollable-view eq-theme">
-      <div class="eq-neon-shell">
-        <!-- Equalizer Header -->
-        <div class="eq-header-row">
-          <div class="eq-title-icon">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#a855f7" stroke-width="2.4" stroke-linecap="round">
-              <line x1="4" y1="10" x2="4" y2="14"></line>
-              <line x1="8" y1="6" x2="8" y2="18"></line>
-              <line x1="12" y1="3" x2="12" y2="21"></line>
-              <line x1="16" y1="7" x2="16" y2="17"></line>
-              <line x1="20" y1="10" x2="20" y2="14"></line>
-            </svg>
-            <h3>Equalizer</h3>
-          </div>
-          <label class="switch">
-            <input type="checkbox" id="eqMasterToggle" checked />
-            <span class="slider"></span>
-          </label>
-        </div>
-
-        <!-- Preset Pills -->
-        <div class="eq-presets">
-          <button class="eq-preset-btn active" data-preset="normal">Normal</button>
-          <button class="eq-preset-btn" data-preset="dance">Dance</button>
-          <button class="eq-preset-btn" data-preset="folk">Folk</button>
-          <button class="eq-preset-btn" data-preset="hiphop">HipHop</button>
-          <button class="eq-preset-btn" data-preset="pop">Pop</button>
-        </div>
-
-        <!-- 10-Band Vertical Sliders -->
-        <div id="eqBandsGrid" class="eq-bands-grid"></div>
-
-        <!-- Sound Effect Header -->
-        <div class="eq-header-row" style="margin-top:6px;">
-          <div class="eq-title-icon">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#a855f7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-            </svg>
-            <h3>Sound Effect</h3>
-          </div>
-          <label class="switch">
-            <input type="checkbox" id="fxMasterToggle" checked />
-            <span class="slider"></span>
-          </label>
-        </div>
-
-        <div class="fx-slider-row">
-          <span>Tempo</span>
-          <input type="range" id="tempoSlider" min="0.7" max="1.3" step="0.05" value="1.0" />
-          <span id="tempoVal">1.0x</span>
-        </div>
-
-        <div class="fx-slider-row">
-          <span>Punch / Comp</span>
-          <input type="range" id="compSlider" min="0" max="12" step="1" value="4" />
-          <span id="compVal">4</span>
-        </div>
-
-        <!-- 12 Acoustic Mode Buttons with Icons -->
-        <div id="acousticGrid" class="acoustic-grid">
-          <button class="ac-btn active" data-ac="pure">
-            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2.3" stroke-linecap="round"><line x1="4" y1="10" x2="4" y2="14"/><line x1="8" y1="6" x2="8" y2="18"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="16" y1="7" x2="16" y2="17"/><line x1="20" y1="10" x2="20" y2="14"/></svg>
-            <span>Pure</span>
-          </button>
-          <button class="ac-btn" data-ac="solid">
-            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-            <span>Solid</span>
-          </button>
-          <button class="ac-btn" data-ac="around">
-            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2.2" stroke-dasharray="3 3"><circle cx="12" cy="12" r="8"/></svg>
-            <span>Around</span>
-          </button>
-          <button class="ac-btn" data-ac="strong">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-            <span>Strong</span>
-          </button>
-          <button class="ac-btn" data-ac="steady">
-            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linecap="round"><polyline points="2 12 6 12 9 6 15 18 18 12 22 12"/></svg>
-            <span>Steady</span>
-          </button>
-          <button class="ac-btn" data-ac="resonant">
-            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2"><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg>
-            <span>Resonant</span>
-          </button>
-          <button class="ac-btn" data-ac="amiable">
-            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
-            <span>Amiable</span>
-          </button>
-          <button class="ac-btn" data-ac="tall">
-            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2.4" stroke-linecap="round"><line x1="6" y1="18" x2="6" y2="14"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="8"/><line x1="18" y1="18" x2="18" y2="5"/></svg>
-            <span>Tall</span>
-          </button>
-          <button class="ac-btn" data-ac="color">
-            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
-            <span>Color</span>
-          </button>
-          <button class="ac-btn" data-ac="crisp">
-            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round"><polygon points="6 3 18 3 22 9 12 21 2 9 6 3"/><line x1="2" y1="9" x2="22" y2="9"/><polyline points="12 21 8 9 12 3 16 9 12 21"/></svg>
-            <span>Crisp</span>
-          </button>
-          <button class="ac-btn" data-ac="bright">
-            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="6.34" y1="17.66" x2="4.93" y2="19.07"/><line x1="19.07" y1="4.93" x2="17.66" y2="6.34"/></svg>
-            <span>Bright</span>
-          </button>
-          <button class="ac-btn" data-ac="express">
-            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>
-            <span>Express</span>
-          </button>
-        </div>
-
-        <!-- Neon Divider Line -->
-        <div class="eq-neon-divider"></div>
-
-        <!-- Rotary Bass (Purple) & Treble (Cyan) Knobs (-10 dB to +10 dB) -->
-        <div class="eq-knobs-deck">
-          <div class="eq-knob-unit" id="bassKnobUnit">
-            <div class="eq-knob-ring-wrap">
-              <svg class="eq-knob-arc" viewBox="0 0 140 140">
-                <circle cx="70" cy="70" r="56" fill="none" stroke="rgba(168,85,247,0.22)" stroke-width="4" stroke-dasharray="3 4" />
-                <path id="bassArcPath" d="" fill="none" stroke="#a855f7" stroke-width="6" stroke-linecap="round" />
-              </svg>
-              <div class="eq-knob-dial" id="bassDial">
-                <span class="eq-knob-dot bass-dot" id="bassDot"></span>
-                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#a855f7" stroke-width="2.4" stroke-linecap="round">
-                  <line x1="4" y1="10" x2="4" y2="14"></line>
-                  <line x1="8" y1="6" x2="8" y2="18"></line>
-                  <line x1="12" y1="3" x2="12" y2="21"></line>
-                  <line x1="16" y1="7" x2="16" y2="17"></line>
-                  <line x1="20" y1="10" x2="20" y2="14"></line>
-                </svg>
-              </div>
-              <span class="knob-min-lbl">-10 dB</span>
-              <span class="knob-max-lbl">+10 dB</span>
-            </div>
-            <div class="eq-knob-pill bass-pill">Bass <small id="bassDbVal">0 dB</small></div>
-          </div>
-
-          <div class="eq-knobs-vsep"></div>
-
-          <div class="eq-knob-unit" id="trebleKnobUnit">
-            <div class="eq-knob-ring-wrap">
-              <svg class="eq-knob-arc" viewBox="0 0 140 140">
-                <circle cx="70" cy="70" r="56" fill="none" stroke="rgba(14,165,233,0.22)" stroke-width="4" stroke-dasharray="3 4" />
-                <path id="trebleArcPath" d="" fill="none" stroke="#0ea5e9" stroke-width="6" stroke-linecap="round" />
-              </svg>
-              <div class="eq-knob-dial" id="trebleDial">
-                <span class="eq-knob-dot treble-dot" id="trebleDot"></span>
-                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M9 18V5l12-2v13"></path>
-                  <circle cx="6" cy="18" r="3"></circle>
-                  <circle cx="18" cy="16" r="3"></circle>
-                </svg>
-              </div>
-              <span class="knob-min-lbl">-10 dB</span>
-              <span class="knob-max-lbl">+10 dB</span>
-            </div>
-            <div class="eq-knob-pill treble-pill">Treble <small id="trebleDbVal">0 dB</small></div>
+    <!-- CONTENT VIEWS -->
+    <main class="view-container">
+      <!-- 1. PLAYER VIEW (No-Scroll Locked Layout) -->
+      <section id="view-player" class="view active player-view">
+        <div class="visualizer-stage">
+          <canvas id="visualizer-canvas" width="320" height="320"></canvas>
+          <div class="cover-ring">
+            <img id="player-cover" src="thumb/logo.png" alt="Cover Art" onerror="this.src='thumb/logo.png'" />
           </div>
         </div>
-      </div>
-    </section>
 
-    <!-- ==================== 4. SETTINGS & ADMIN TAB ==================== -->
-    <section id="settingsTab" class="tab-view scrollable-view">
-      <!-- Profile Card -->
-      <div class="card">
-        <h3>Profile & Account</h3>
-        <div class="profile-row">
-          <div>
-            <strong id="profName">Guest</strong>
-            <div id="profEmail" class="muted">not signed in</div>
+        <div class="track-meta">
+          <h1 id="track-title">AD Music Ready</h1>
+          <p id="track-artist">Select a song or live radio</p>
+        </div>
+
+        <!-- RADIO LIVE INDICATOR (Only visible in Radio mode) -->
+        <div id="radio-status-bar" class="radio-status-bar hidden">
+          <button id="radio-mute-btn" class="icon-btn" title="Mute">🔊</button>
+          <div class="live-pill">
+            <span id="live-dot" class="live-dot"></span>
+            <span id="live-status-text">LIVE STREAM</span>
           </div>
-          <span id="profRoleBadge" class="role-badge">USER</span>
+          <button id="radio-fav-btn" class="icon-btn" title="Favorite">♡</button>
         </div>
-        <div class="btn-row" style="margin-top:12px;">
-          <button id="clearOfflineBtn" class="btn-chip">Clear Offline Cache (<span id="offlineCountStat">0</span>)</button>
-          <button id="signOutBtn" class="btn-danger">Sign Out</button>
-          <div style="margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.08); display:flex; justify-content:space-between; align-items:center; font-size:12px; color:#94a3b8;">
-          <span>App Version</span>
-          <strong id="appVersionBadge" style="color:var(--accent, #14b8a6); letter-spacing:0.5px;">v4.6</strong>
+
+        <!-- SEEK BAR (Hidden in Radio mode) -->
+        <div id="seek-section" class="seek-section">
+          <span id="current-time">0:00</span>
+          <input type="range" id="seek-bar" value="0" min="0" max="100" step="0.1" />
+          <span id="total-duration">0:00</span>
         </div>
+
+        <!-- TRANSPORT CONTROLS -->
+        <div class="controls-row">
+          <button id="shuffle-btn" class="ctrl-btn small" title="Shuffle">🔀</button>
+          <button id="prev-btn" class="ctrl-btn" title="Previous">⏮</button>
+          <button id="play-pause-btn" class="ctrl-btn play-main" title="Play/Pause">▶</button>
+          <button id="next-btn" class="ctrl-btn" title="Next">⏭</button>
+          <button id="repeat-btn" class="ctrl-btn small" title="Repeat">🔁</button>
         </div>
-      </div>
 
-      <!-- Playback Preferences -->
-      <div class="card">
-        <h3>Audio Engine</h3>
-        <label class="toggle-line">
-          <span>Preload Next 2 Tracks in RAM</span>
-          <input type="checkbox" id="preloadToggle" checked />
-        </label>
-        <label class="toggle-line">
-          <span>Smart Auto-Skip End Silence (2s)</span>
-          <input type="checkbox" id="silenceSkipToggle" checked />
-        </label>
-        <div class="theme-dots">
-          <span>Accent:</span>
-          <button class="dot" data-color="#14b8a6" style="background:#14b8a6"></button>
-          <button class="dot" data-color="#8b5cf6" style="background:#8b5cf6"></button>
-          <button class="dot" data-color="#f59e0b" style="background:#f59e0b"></button>
-          <button class="dot" data-color="#ec4899" style="background:#ec4899"></button>
+        <!-- EXTRA QUICK ACTIONS -->
+        <div class="quick-actions">
+          <button id="fav-track-btn" class="chip-btn">♡ Favorite</button>
+          <button id="offline-save-btn" class="chip-btn">⬇ Save Offline</button>
+          <button id="drive-mode-btn" class="chip-btn">🚗 Drive Mode</button>
         </div>
-      </div>
+      </section>
 
-      <!-- Upload Song Card -->
-      <div class="card">
-        <h3>Upload Song (.webm / .mp3)</h3>
-        <input type="text" id="upTitle" placeholder="Song Title *" />
-        <input type="text" id="upArtist" placeholder="Artist Name" />
-        <input type="text" id="upAlbum" placeholder="Album / Folder Name" />
-        <input type="file" id="upFile" accept="audio/*,.webm" />
-        <button id="uploadSongBtn" class="btn-primary full-w">Upload to AD Music</button>
-        <p id="uploadStatus" class="muted" style="margin-top:6px;"></p>
-      </div>
-
-      <!-- ADMIN CONSOLE (VISIBLE ONLY FOR ADMIN ROLE) -->
-      <div id="adminSection" class="card admin-card hidden">
-        <div class="admin-head">
-          <h3>Admin Control Panel</h3>
-          <button id="syncDriveBtn" class="btn-primary">Sync Drive (.webm/.webp)</button>
+      <!-- 2. TRACKS VIEW -->
+      <section id="view-tracks" class="view tracks-view">
+        <div class="tracks-header">
+          <input type="search" id="track-search" placeholder="Search song, artist, album..." />
+          <div class="filter-pills">
+            <button class="pill active" data-filter="all">All</button>
+            <button class="pill" data-filter="favorites">Favorites</button>
+            <button class="pill" data-filter="offline">Offline</button>
+            <button class="pill" data-filter="albums">Albums</button>
+          </div>
         </div>
-        <p id="syncStatusMsg" class="muted"></p>
+        <div id="tracks-list" class="scroll-list"></div>
+      </section>
 
-        <!-- Pending Song Approvals -->
-        <h4>Pending Approvals (<span id="pendingCount">0</span>)</h4>
-        <div id="adminPendingList" class="admin-sublist"></div>
+      <!-- 3. RADIO VIEW -->
+      <section id="view-radio" class="view radio-view">
+        <div class="radio-header">
+          <input type="search" id="radio-search" placeholder="Search FM / Live Radio..." />
+          <span id="radio-count" class="badge">0 Stations</span>
+        </div>
+        <div id="radio-list" class="scroll-list"></div>
+      </section>
 
-       <!-- Access Code Generator -->
-        <h4>Generate Access Code</h4>
-        <div class="inline-form">
-          <input type="text" id="newCodeInput" placeholder="Custom Code (blank = auto)" />
-          <input type="email" id="newCodeEmail" placeholder="User Email (optional)" />
-          <select id="newCodeRole">
-            <option value="USER">USER</option>
-            <option value="ADMIN">ADMIN</option>
+      <!-- 4. EQUALIZER VIEW -->
+      <section id="view-eq" class="view eq-view">
+        <div class="eq-header">
+          <h3>5-Band Equalizer</h3>
+          <select id="eq-preset">
+            <option value="flat">Flat / Normal</option>
+            <option value="bass">Extra Bass</option>
+            <option value="vocal">Clear Vocal</option>
+            <option value="pop">Bollywood Pop</option>
+            <option value="club">Club / Dance</option>
           </select>
-          <button id="genCodeBtn" class="btn-primary">Generate</button>
         </div>
-        <div id="adminCodesList" class="admin-sublist"></div>
 
-        <!-- Registered Users (Compact Clickable Cards) -->
-        <h4>Registered Users</h4>
-        <div id="adminUsersList" class="admin-sublist"></div>
+        <div class="eq-sliders">
+          <div class="eq-band">
+            <input type="range" class="eq-slider" data-band="0" min="-12" max="12" value="0" />
+            <span>60Hz</span>
+          </div>
+          <div class="eq-band">
+            <input type="range" class="eq-slider" data-band="1" min="-12" max="12" value="0" />
+            <span>230Hz</span>
+          </div>
+          <div class="eq-band">
+            <input type="range" class="eq-slider" data-band="2" min="-12" max="12" value="0" />
+            <span>910Hz</span>
+          </div>
+          <div class="eq-band">
+            <input type="range" class="eq-slider" data-band="3" min="-12" max="12" value="0" />
+            <span>3.6kHz</span>
+          </div>
+          <div class="eq-band">
+            <input type="range" class="eq-slider" data-band="4" min="-12" max="12" value="0" />
+            <span>14kHz</span>
+          </div>
         </div>
-    
-        <!-- Registered Users (Block / Unblock & Revoke) -->
-        <h4>Registered Users</h4>
-        <div id="adminUsersList" class="admin-sublist"></div>
-      </div>
-    </section>
 
-    <!-- ==================== 5. LIVE FM RADIO TAB ==================== -->
-    <section id="radioTab" class="tab-view scrollable-view">
-      <div class="search-wrap">
-        <input type="search" id="radioSearchInput" placeholder="Search FM station or language..." oninput="renderRadioList()" />
-        <span id="radioCountBadge" class="btn-chip">11 Stations</span>
-      </div>
-      <div id="radioListContainer" class="list-container"></div>
-    </section>
+        <div class="bass-boost-box">
+          <label for="bass-boost">Dynamic Bass Boost</label>
+          <input type="range" id="bass-boost" min="0" max="15" value="0" />
+        </div>
+      </section>
+
+      <!-- 5. SETTINGS VIEW -->
+      <section id="view-settings" class="view settings-view">
+        <div class="settings-card">
+          <h3>Account & Library</h3>
+          <p class="muted">User: <strong id="user-display-name">Guest</strong> (<span id="user-role-badge">USER</span>)</p>
+          <button id="sync-library-btn" class="primary-btn">🔄 Refresh Library from Sheet</button>
+          <button id="clear-cache-btn" class="secondary-btn">🗑 Clear Local Cache</button>
+          <button id="logout-btn" class="danger-btn">Sign Out (Release Device)</button>
+        </div>
+
+        <!-- ADMIN CONTROLS (Auto-visible only when role === 'ADMIN') -->
+        <div id="admin-panel-card" class="settings-card hidden">
+          <h3>Admin Controls</h3>
+          <button id="admin-drive-sync-btn" class="primary-btn">☁️ Scan Drive Folder & Import Songs</button>
+          <div style="display:flex;gap:8px;margin-top:4px;">
+            <input type="text" id="broadcast-input" placeholder="Broadcast notice to all users..." style="flex:1;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);" />
+            <button id="send-broadcast-btn" class="secondary-btn">Send</button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+            <input type="text" id="new-code-input" placeholder="New Code (e.g. AD-VIP-01)" style="flex:1;min-width:130px;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);" />
+            <input type="email" id="new-code-email" placeholder="Recipient Email (Optional)" style="flex:1;min-width:150px;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);" />
+            <button id="create-code-btn" class="primary-btn">+ Create Code</button>
+          </div>
+          <button id="load-admin-data-btn" class="secondary-btn">👥 Load Users & Active Codes</button>
+          <div id="admin-lists-box" class="muted" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+
+        <div class="settings-card">
+          <h3>Sleep Timer</h3>
+          <div class="timer-row">
+            <button class="chip-btn timer-opt" data-mins="15">15m</button>
+            <button class="chip-btn timer-opt" data-mins="30">30m</button>
+            <button class="chip-btn timer-opt" data-mins="60">60m</button>
+            <button class="chip-btn timer-opt" data-mins="0">Off</button>
+          </div>
+          <p id="timer-status" class="muted"></p>
+        </div>
+      </section>
+    </main>
   </div>
 
-  <div id="toast" class="toast hidden"></div>
+  <!-- DRIVE MODE OVERLAY -->
+  <div id="drive-overlay" class="drive-overlay hidden">
+    <div class="drive-top">
+      <span>🚗 DRIVE MODE</span>
+      <button id="exit-drive-btn" class="danger-btn">Exit</button>
+    </div>
+    <div class="drive-info">
+      <h2 id="drive-title">No Track Playing</h2>
+      <p id="drive-artist">—</p>
+    </div>
+    <div class="drive-controls">
+      <button id="drive-prev">⏮</button>
+      <button id="drive-play">▶</button>
+      <button id="drive-next">⏭</button>
+    </div>
+  </div>
+
+  <!-- HIDDEN AUDIO ELEMENT -->
+  <audio id="audio-player" crossorigin="anonymous" preload="metadata"></audio>
+
   <script src="app.js"></script>
- <script src="drive-pro.js"></script>
 </body>
 </html>
