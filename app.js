@@ -1,20 +1,20 @@
-/* =====================================================================
-   AD MUSIC — COMPLETE FRONTEND ENGINE (SYNCED WITH CODE.GS v5.3.0)
-   ===================================================================== */
+/* =========================================================================
+   AD MUSIC — NEON GLASS FRONTEND ENGINE (SYNCED WITH CODE.GS v5.3.0)
+   ========================================================================= */
 
 const CONFIG = {
-  // Apna Google Apps Script Web App URL yahan daalein:
-  GAS_WEBAPP_URL: "https://script.google.com/macros/s/AKfycbwSr-j8h-BR8mgzU2c-9K0yuLokz7qcTAV8uxsW3ih8XLOADPCamdIg6OxIt7sNsZqQ/exec",
+  // Yahan apna Google Apps Script Web App URL paste karein:
+  GAS_WEBAPP_URL: "",
   DEFAULT_LOGO: "thumb/logo.png",
   STORAGE_KEYS: {
-    USER: "ad_music_user_v7",
-    DEVICE_ID: "ad_music_device_v7",
-    FAVS: "ad_music_favs_v7",
-    OFFLINE: "ad_music_offline_v7",
-    SONGS: "ad_music_songs_v7",
-    AUDIO_PREFS: "ad_music_audio_prefs_v7",
-    ENGINE_PREFS: "ad_music_engine_prefs_v7",
-    DISMISSED_BCAST: "ad_music_bcast_v7"
+    USER: "ad_music_ng_user_v1",
+    DEVICE_ID: "ad_music_ng_device_v1",
+    FAVS: "ad_music_ng_favs_v1",
+    OFFLINE: "ad_music_ng_offline_v1",
+    SONGS: "ad_music_ng_songs_v1",
+    AUDIO_PREFS: "ad_music_ng_audio_v1",
+    ENGINE_PREFS: "ad_music_ng_engine_v1",
+    DISMISSED_BCAST: "ad_music_ng_bcast_v1"
   },
   EQ_PRESETS: {
     normal: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -24,18 +24,18 @@ const CONFIG = {
     pop: [-1, 2, 5, 6, 4, 1, -1, 1, 3, 4]
   },
   FX_MODES: {
-    pure: { bass: 0, treble: 0, punch: 2, q: 1.0 },
-    solid: { bass: 4, treble: 1, punch: 5, q: 1.4 },
-    around: { bass: 2, treble: 3, punch: 4, q: 0.8 },
-    strong: { bass: 6, treble: 3, punch: 7, q: 1.6 },
-    steady: { bass: 2, treble: 1, punch: 3, q: 1.1 },
-    resonant: { bass: 3, treble: -2, punch: 4, q: 1.8 },
-    amiable: { bass: 2, treble: 2, punch: 3, q: 1.0 },
-    tall: { bass: 1, treble: 5, punch: 4, q: 1.2 },
-    color: { bass: 4, treble: 4, punch: 5, q: 1.3 },
-    crisp: { bass: 0, treble: 6, punch: 4, q: 1.5 },
-    bright: { bass: -1, treble: 7, punch: 3, q: 1.2 },
-    express: { bass: 5, treble: 5, punch: 6, q: 1.4 }
+    pure: { bass: 0, treble: 0, punch: 2 },
+    solid: { bass: 4, treble: 1, punch: 5 },
+    around: { bass: 2, treble: 3, punch: 4 },
+    strong: { bass: 6, treble: 3, punch: 7 },
+    steady: { bass: 2, treble: 1, punch: 3 },
+    resonant: { bass: 3, treble: -2, punch: 4 },
+    amiable: { bass: 2, treble: 2, punch: 3 },
+    tall: { bass: 1, treble: 5, punch: 4 },
+    color: { bass: 4, treble: 4, punch: 5 },
+    crisp: { bass: 0, treble: 6, punch: 4 },
+    bright: { bass: -1, treble: 7, punch: 3 },
+    express: { bass: 5, treble: 5, punch: 6 }
   },
   RADIO_STATIONS: [
     { id: "rad_1", name: "CINA Radio 1650 AM", genre: "Live Radio • World", stream: "https://listen.cineradio.ca:8000/stream", thumb: "thumb/logo.png" },
@@ -61,7 +61,6 @@ const state = {
   user: null,
   deviceId: "",
   sleepTimerId: null,
-  crossfadeSec: 0,
   fading: false,
   audioCtx: null,
   analyser: null,
@@ -97,13 +96,11 @@ const dom = {
   serverStatusText: $("server-status-text"),
   activeFilterBadge: $("active-filter-badge"),
 
-  labelMusic: $("label-music"),
-  labelRadio: $("label-radio"),
-  modeToggleSwitch: $("mode-toggle-switch"),
+  segMusicBtn: $("seg-music-btn"),
+  segRadioBtn: $("seg-radio-btn"),
 
   canvas: $("visualizer-canvas"),
   cover: $("player-cover"),
-  discAdLabel: $("disc-ad-label"),
   title: $("track-title"),
   artist: $("track-artist"),
 
@@ -112,7 +109,7 @@ const dom = {
   shuffleBtn: $("shuffle-btn"),
   favTrackBtn: $("fav-track-btn"),
   offlineSaveBtn: $("offline-save-btn"),
-  trimBtn: $("trim-btn"),
+  shareTrackBtn: $("share-track-btn"),
 
   seekSection: $("seek-section"),
   seekBar: $("seek-bar"),
@@ -127,11 +124,11 @@ const dom = {
   forward10Btn: $("forward-10-btn"),
 
   trackSearch: $("track-search"),
-  chipBtns: document.querySelectorAll(".chip-btn"),
+  filterChips: document.querySelectorAll("[data-filter]"),
   tracksList: $("tracks-list"),
 
   eqEnableToggle: $("eq-enable-toggle"),
-  presetPills: document.querySelectorAll(".preset-pill"),
+  presetChips: document.querySelectorAll("[data-preset]"),
   eq10Sliders: document.querySelectorAll(".eq-10-slider"),
   sfxEnableToggle: $("sfx-enable-toggle"),
   tempoSlider: $("tempo-slider"),
@@ -204,7 +201,7 @@ const dom = {
   driveNextBtn: $("drive-next-btn")
 };
 
-/* ---------------- STORAGE & UTILITIES ---------------- */
+/* ---------------- STORAGE & HELPERS ---------------- */
 function safeGet(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -242,31 +239,34 @@ function resolveCover(src) {
   return CONFIG.DEFAULT_LOGO;
 }
 
-function setCoverWithFallback(imgEl, src, showAdOverlay) {
+function applyCover(imgEl, src) {
   const resolved = resolveCover(src);
   imgEl.src = resolved;
   imgEl.onerror = () => {
     if (imgEl.src !== location.origin + "/" + CONFIG.DEFAULT_LOGO) {
       imgEl.src = CONFIG.DEFAULT_LOGO;
     }
-    if (showAdOverlay && dom.discAdLabel) dom.discAdLabel.classList.remove("hidden");
   };
-  if (showAdOverlay && dom.discAdLabel) {
-    const isCustomTrackArt = resolved !== CONFIG.DEFAULT_LOGO && !state.isRadio && state.currentIndex >= 0;
-    dom.discAdLabel.classList.toggle("hidden", isCustomTrackArt);
-  }
 }
 
-function setStatusPill(text, isLive = false) {
+function setStatusPill(text, isOnline = true) {
   dom.serverStatusText.textContent = text;
-  dom.statusDot.classList.toggle("live", !!isLive);
+  dom.statusDot.classList.toggle("active", !!isOnline);
 }
 
-function updateFilterBadge() {
-  const fMap = { all: "All", favorites: "Favorites", offline: "Offline", albums: "Albums" };
-  const modeLabel = state.isRadio ? "Radio" : "All";
-  const subLabel = state.selectedAlbum ? state.selectedAlbum : (fMap[state.activeFilter] || "All");
-  dom.activeFilterBadge.textContent = `🌐 ${modeLabel} • ${subLabel}`;
+function updateFilterPill() {
+  const fMap = { all: "All Tracks", favorites: "Favorites", offline: "Offline", albums: "Albums" };
+  if (state.isRadio) {
+    dom.activeFilterBadge.textContent = `📻 Radio • ${state.currentRadio ? state.currentRadio.name : "All Stations"}`;
+    return;
+  }
+  const sub = state.selectedAlbum || fMap[state.activeFilter] || "All Tracks";
+  dom.activeFilterBadge.textContent = `🌐 All • ${sub}`;
+}
+
+function updateSeekFill(pct) {
+  const safePct = Math.max(0, Math.min(100, Number(pct || 0)));
+  dom.seekBar.style.background = `linear-gradient(90deg, #a855f7 0%, #22e5ff ${safePct}%, rgba(148, 163, 184, 0.26) ${safePct}%)`;
 }
 
 function formatTime(sec) {
@@ -287,8 +287,8 @@ function escapeHtml(str) {
 /* ---------------- GAS JSONP & POST ---------------- */
 function gasJsonp(params) {
   return new Promise((resolve, reject) => {
-    if (!CONFIG.GAS_WEBAPP_URL) return reject(new Error("GAS_WEBAPP_URL not set"));
-    const cb = "adMusicCb_" + Date.now() + "_" + Math.floor(Math.random() * 100000);
+    if (!CONFIG.GAS_WEBAPP_URL) return reject(new Error("GAS_WEBAPP_URL not configured"));
+    const cb = "adNgCb_" + Date.now() + "_" + Math.floor(Math.random() * 100000);
     const url = new URL(CONFIG.GAS_WEBAPP_URL);
     Object.entries(params || {}).forEach(([k, v]) => {
       if (v !== undefined && v !== null) url.searchParams.set(k, String(v));
@@ -298,7 +298,7 @@ function gasJsonp(params) {
     const script = document.createElement("script");
     const timer = setTimeout(() => {
       cleanup();
-      reject(new Error("Timeout"));
+      reject(new Error("Request timeout"));
     }, 25000);
 
     function cleanup() {
@@ -321,7 +321,7 @@ function gasJsonp(params) {
 }
 
 async function gasPost(payload) {
-  if (!CONFIG.GAS_WEBAPP_URL) throw new Error("GAS_WEBAPP_URL not set");
+  if (!CONFIG.GAS_WEBAPP_URL) throw new Error("GAS_WEBAPP_URL not configured");
   const res = await fetch(CONFIG.GAS_WEBAPP_URL, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -333,46 +333,47 @@ async function gasPost(payload) {
 /* ---------------- INIT & PERSISTED PREFS ---------------- */
 function init() {
   state.deviceId = getDeviceId();
-  loadPersistedState();
+  loadPersistedPrefs();
   bindEvents();
-  initAudioEngine();
-  applyAudioControlsToEngine();
-  updateFilterBadge();
+  initAudioGraph();
+  applyAudioSettings();
+  updateSeekFill(0);
+  updateFilterPill();
   renderTracksList();
   renderRadioList();
-  startVisualizer();
-  registerServiceWorker();
+  startVisualizerLoop();
+  registerSW();
 
   if (CONFIG.GAS_WEBAPP_URL) {
     if (state.user && state.user.email) {
-      applyProfileUI(state.user);
+      applyUserProfile(state.user);
       syncLibrary(false);
     } else {
       setStatusPill("SIGN IN REQUIRED", false);
       dom.loginScreen.classList.remove("hidden");
     }
   } else {
-    setStatusPill("LOCAL READY • Set Web App URL", true);
+    setStatusPill("READY • Local / Demo Mode", true);
   }
 }
 
-function loadPersistedState() {
+function loadPersistedPrefs() {
   state.favorites = new Set(safeGet(CONFIG.STORAGE_KEYS.FAVS, []));
   state.offlineIds = safeGet(CONFIG.STORAGE_KEYS.OFFLINE, []);
   state.songs = safeGet(CONFIG.STORAGE_KEYS.SONGS, []);
   state.user = safeGet(CONFIG.STORAGE_KEYS.USER, null);
 
   dom.offlineCountNum.textContent = String(state.offlineIds.length);
-  if (state.user) applyProfileUI(state.user);
+  if (state.user) applyUserProfile(state.user);
 
   const eng = safeGet(CONFIG.STORAGE_KEYS.ENGINE_PREFS, {
     preloadNext: true,
     skipSilence: true,
-    accent: "#f59e0b"
+    accent: "#22e5ff"
   });
   dom.preloadNextChk.checked = eng.preloadNext !== false;
   dom.skipSilenceChk.checked = eng.skipSilence !== false;
-  if (eng.accent) applyAccentColor(eng.accent);
+  if (eng.accent) applyAccent(eng.accent);
 
   const ap = safeGet(CONFIG.STORAGE_KEYS.AUDIO_PREFS, {
     eqEnabled: true,
@@ -392,22 +393,17 @@ function loadPersistedState() {
 
   dom.eqEnableToggle.checked = ap.eqEnabled !== false;
   dom.sfxEnableToggle.checked = ap.sfxEnabled !== false;
-  dom.eq10Sliders.forEach((sl, idx) => { sl.value = ap.bands[idx] ?? 0; });
+  dom.eq10Sliders.forEach((s, i) => { s.value = ap.bands[i] ?? 0; });
   dom.tempoSlider.value = ap.tempo ?? 1;
-  dom.tempoValText.textContent = `${Number(dom.tempoSlider.value).toFixed(1)}x`;
   dom.punchSlider.value = ap.punch ?? 4;
-  dom.punchValText.textContent = String(dom.punchSlider.value);
   dom.extraBassToggle.checked = !!ap.extraBass;
 
   dom.fxChips.forEach((c) => c.classList.toggle("active", c.dataset.fx === (ap.fx || "resonant")));
   dom.bassDialSlider.value = ap.bass ?? 3;
   dom.trebleDialSlider.value = ap.treble ?? -2;
-  updateDialBadges();
 
   dom.masterVolSlider.value = ap.volume ?? 25;
-  dom.masterVolText.textContent = `${dom.masterVolSlider.value}%`;
   dom.preampSlider.value = ap.preamp ?? 100;
-  dom.preampValText.textContent = `${dom.preampSlider.value}%`;
 
   state.crossfadeSec = Number(ap.crossfade || 0);
   dom.crossfadeLabel.textContent = state.crossfadeSec ? `${state.crossfadeSec}s` : "Off";
@@ -436,20 +432,20 @@ function saveAudioPrefs() {
 }
 
 function saveEnginePrefs() {
-  const currentAccent = getComputedStyle(document.documentElement).getPropertyValue("--amber").trim();
+  const accent = getComputedStyle(document.documentElement).getPropertyValue("--cyan").trim();
   safeSet(CONFIG.STORAGE_KEYS.ENGINE_PREFS, {
     preloadNext: dom.preloadNextChk.checked,
     skipSilence: dom.skipSilenceChk.checked,
-    accent: currentAccent
+    accent
   });
 }
 
-function applyAccentColor(hex) {
-  document.documentElement.style.setProperty("--amber", hex);
+function applyAccent(colorHex) {
+  document.documentElement.style.setProperty("--cyan", colorHex);
 }
 
-/* ---------------- AUTH & BACKEND SYNC ---------------- */
-function applyProfileUI(user) {
+/* ---------------- AUTH & LIBRARY SYNC ---------------- */
+function applyUserProfile(user) {
   dom.loginScreen.classList.add("hidden");
   dom.profileName.textContent = user.name || user.email;
   dom.profileEmail.textContent = user.email || "";
@@ -458,7 +454,7 @@ function applyProfileUI(user) {
   dom.adminControlCard.classList.toggle("hidden", role !== "ADMIN");
 }
 
-async function handleAuthLogin() {
+async function handleSignIn() {
   const name = dom.loginNameInput.value.trim();
   const email = dom.loginEmailInput.value.trim().toLowerCase();
   const accessCode = dom.accessInput.value.trim().toUpperCase();
@@ -469,8 +465,8 @@ async function handleAuthLogin() {
   }
 
   dom.loginBtn.disabled = true;
-  dom.loginError.textContent = "Verifying...";
-  setStatusPill("AUTH • Connecting...", false);
+  dom.loginError.textContent = "Signing in...";
+  setStatusPill("AUTH • Verifying...", false);
 
   try {
     const res = await gasPost({
@@ -485,11 +481,11 @@ async function handleAuthLogin() {
       state.user = res.user;
       safeSet(CONFIG.STORAGE_KEYS.USER, res.user);
       dom.loginError.textContent = "";
-      applyProfileUI(res.user);
+      applyUserProfile(res.user);
       syncLibrary(false);
     } else {
       dom.loginError.textContent = (res && res.error) || "Sign in failed.";
-      setStatusPill("AUTH FAILED", false);
+      setStatusPill("AUTH ERROR", false);
     }
   } catch (err) {
     dom.loginError.textContent = "Network error: " + err.message;
@@ -512,17 +508,18 @@ async function handleSignOut() {
   localStorage.removeItem(CONFIG.STORAGE_KEYS.USER);
   state.user = null;
   dom.profileName.textContent = "Guest";
-  dom.profileEmail.textContent = "";
+  dom.profileEmail.textContent = "Not signed in";
   dom.profileRoleBadge.textContent = "USER";
+  dom.adminControlCard.classList.add("hidden");
   if (CONFIG.GAS_WEBAPP_URL) {
     setStatusPill("SIGNED OUT", false);
     dom.loginScreen.classList.remove("hidden");
   }
 }
 
-async function syncLibrary(showFeedback = true) {
+async function syncLibrary(showToast = true) {
   if (!CONFIG.GAS_WEBAPP_URL || !state.user || !state.user.email) return;
-  setStatusPill("SYNCING • Fetching Library...", false);
+  setStatusPill("SYNCING • Server...", false);
 
   try {
     const res = await gasJsonp({
@@ -536,13 +533,13 @@ async function syncLibrary(showFeedback = true) {
         localStorage.removeItem(CONFIG.STORAGE_KEYS.USER);
         dom.loginScreen.classList.remove("hidden");
       }
-      setStatusPill("SYNC ERROR", false);
+      setStatusPill("SYNC FAILED", false);
       return;
     }
 
     if (Array.isArray(res.songs)) {
       state.songs = res.songs.map((s, idx) => ({
-        id: s.id || `tr_${idx}`,
+        id: s.id || `song_${idx}`,
         title: s.title || "Untitled Track",
         artist: s.artist || "AD Music",
         album: s.album || "General",
@@ -563,19 +560,19 @@ async function syncLibrary(showFeedback = true) {
       }
     }
 
-    setStatusPill(`ONLINE • ${state.songs.length} Tracks`, true);
+    setStatusPill("PLAYING • Server Stream", true);
     if (String(state.user.role || "").toUpperCase() === "ADMIN") {
-      loadAdminPanelData();
+      loadAdminData();
     }
-    if (showFeedback) alert(`Synced ${state.songs.length} tracks!`);
+    if (showToast) alert(`Synced ${state.songs.length} tracks.`);
   } catch (err) {
-    setStatusPill("OFFLINE CACHE READY", false);
-    if (showFeedback) alert("Sync failed: " + err.message);
+    setStatusPill("OFFLINE CACHE", false);
+    if (showToast) alert("Sync error: " + err.message);
   }
 }
 
-/* ---------------- WEB AUDIO 10-BAND EQ & SOUND EFFECTS ---------------- */
-function initAudioEngine() {
+/* ---------------- WEB AUDIO ENGINE ---------------- */
+function initAudioGraph() {
   if (state.audioCtx) return;
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) return;
@@ -587,6 +584,7 @@ function initAudioEngine() {
 
     const source = ctx.createMediaElementSource(dom.audio);
     const preamp = ctx.createGain();
+
     const bass = ctx.createBiquadFilter();
     bass.type = "lowshelf";
     bass.frequency.value = 110;
@@ -596,18 +594,18 @@ function initAudioEngine() {
     treble.frequency.value = 4500;
 
     const freqs = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
-    const eqNodes = freqs.map((f, idx) => {
+    const eqNodes = freqs.map((f, i) => {
       const node = ctx.createBiquadFilter();
-      node.type = idx === 0 ? "lowshelf" : idx === freqs.length - 1 ? "highshelf" : "peaking";
+      node.type = i === 0 ? "lowshelf" : i === freqs.length - 1 ? "highshelf" : "peaking";
       node.frequency.value = f;
       node.Q.value = 1.4;
       node.gain.value = 0;
       return node;
     });
 
-    const compressor = ctx.createDynamicsCompressor();
-    compressor.threshold.value = -18;
-    compressor.ratio.value = 4;
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -18;
+    comp.ratio.value = 4;
 
     let chain = source;
     chain.connect(preamp);
@@ -617,8 +615,8 @@ function initAudioEngine() {
     eqNodes.forEach((n) => { chain.connect(n); chain = n; });
     chain.connect(treble);
     chain = treble;
-    chain.connect(compressor);
-    chain = compressor;
+    chain.connect(comp);
+    chain = comp;
     chain.connect(analyser);
     analyser.connect(ctx.destination);
 
@@ -629,29 +627,25 @@ function initAudioEngine() {
     state.bassNode = bass;
     state.trebleNode = treble;
     state.eqNodes = eqNodes;
-    state.compressorNode = compressor;
+    state.compressorNode = comp;
   } catch {}
 }
 
-function resumeAudioEngine() {
+function resumeAudioGraph() {
   if (state.audioCtx && state.audioCtx.state === "suspended") {
     state.audioCtx.resume().catch(() => {});
   }
 }
 
-function updateDialBadges() {
-  const b = Number(dom.bassDialSlider.value);
-  const t = Number(dom.trebleDialSlider.value);
-  dom.bassDialPill.textContent = `Bass ${b >= 0 ? "+" : ""}${b} dB`;
-  dom.trebleDialPill.textContent = `Treble ${t >= 0 ? "+" : ""}${t} dB`;
-}
+function applyAudioSettings() {
+  const bVal = Number(dom.bassDialSlider.value);
+  const tVal = Number(dom.trebleDialSlider.value);
+  dom.bassDialPill.textContent = `Bass ${bVal >= 0 ? "+" : ""}${bVal} dB`;
+  dom.trebleDialPill.textContent = `Treble ${tVal >= 0 ? "+" : ""}${tVal} dB`;
 
-function applyAudioControlsToEngine() {
-  updateDialBadges();
-
-  const volRatio = Number(dom.masterVolSlider.value) / 100;
+  const vol = Number(dom.masterVolSlider.value) / 100;
   dom.masterVolText.textContent = `${dom.masterVolSlider.value}%`;
-  dom.audio.volume = Math.max(0, Math.min(1, volRatio));
+  dom.audio.volume = Math.max(0, Math.min(1, vol));
 
   const preampPct = Number(dom.preampSlider.value);
   dom.preampValText.textContent = `${preampPct}%`;
@@ -659,46 +653,45 @@ function applyAudioControlsToEngine() {
     state.preampNode.gain.value = dom.sfxEnableToggle.checked ? (preampPct / 100) : 1;
   }
 
-  const tempoVal = Number(dom.tempoSlider.value);
-  dom.tempoValText.textContent = `${tempoVal.toFixed(1)}x`;
+  const tempo = Number(dom.tempoSlider.value);
+  dom.tempoValText.textContent = `${tempo.toFixed(1)}x`;
   if (!state.isRadio) {
-    dom.audio.playbackRate = dom.sfxEnableToggle.checked ? tempoVal : 1;
+    dom.audio.playbackRate = dom.sfxEnableToggle.checked ? tempo : 1;
   }
 
-  const punchVal = Number(dom.punchSlider.value);
-  dom.punchValText.textContent = String(punchVal);
+  const punch = Number(dom.punchSlider.value);
+  dom.punchValText.textContent = String(punch);
   if (state.compressorNode) {
-    state.compressorNode.ratio.value = dom.sfxEnableToggle.checked ? (1.5 + punchVal * 1.1) : 1;
+    state.compressorNode.ratio.value = dom.sfxEnableToggle.checked ? (1.5 + punch * 1.1) : 1;
   }
 
   const eqOn = dom.eqEnableToggle.checked;
-  state.eqNodes.forEach((node, i) => {
-    node.gain.value = eqOn ? Number(dom.eq10Sliders[i]?.value || 0) : 0;
+  state.eqNodes.forEach((node, idx) => {
+    node.gain.value = eqOn ? Number(dom.eq10Sliders[idx]?.value || 0) : 0;
   });
 
   const sfxOn = dom.sfxEnableToggle.checked;
-  const activeFxChip = document.querySelector(".fx-chip.active");
-  const fxMode = CONFIG.FX_MODES[activeFxChip?.dataset.fx || "resonant"] || CONFIG.FX_MODES.resonant;
-  const extraBassBoost = dom.extraBassToggle.checked ? 5 : 0;
+  const activeFxEl = document.querySelector(".fx-chip.active");
+  const fx = CONFIG.FX_MODES[activeFxEl?.dataset.fx || "resonant"] || CONFIG.FX_MODES.resonant;
+  const extraBass = dom.extraBassToggle.checked ? 5 : 0;
 
   if (state.bassNode) {
-    state.bassNode.gain.value = sfxOn ? (Number(dom.bassDialSlider.value) + fxMode.bass * 0.35 + extraBassBoost) : 0;
+    state.bassNode.gain.value = sfxOn ? (bVal + fx.bass * 0.35 + extraBass) : 0;
   }
   if (state.trebleNode) {
-    state.trebleNode.gain.value = sfxOn ? (Number(dom.trebleDialSlider.value) + fxMode.treble * 0.35) : 0;
+    state.trebleNode.gain.value = sfxOn ? (tVal + fx.treble * 0.35) : 0;
   }
 }
 
 /* ---------------- PLAYBACK (MUSIC & RADIO) ---------------- */
-function setPlayerMode(isRadioMode) {
-  state.isRadio = !!isRadioMode;
-  dom.modeToggleSwitch.classList.toggle("radio-active", state.isRadio);
-  dom.labelMusic.classList.toggle("active", !state.isRadio);
-  dom.labelRadio.classList.toggle("active", state.isRadio);
+function setSegmentedMode(radioMode) {
+  state.isRadio = !!radioMode;
+  dom.segMusicBtn.classList.toggle("active", !state.isRadio);
+  dom.segRadioBtn.classList.toggle("active", state.isRadio);
   dom.driveMusicPill.classList.toggle("active", !state.isRadio);
   dom.driveRadioPill.classList.toggle("active", state.isRadio);
   dom.seekSection.classList.toggle("hidden", state.isRadio);
-  updateFilterBadge();
+  updateFilterPill();
 }
 
 function playSongByFilteredIndex(idx) {
@@ -711,26 +704,26 @@ function playSongByFilteredIndex(idx) {
   state.currentIndex = globalIdx >= 0 ? globalIdx : safeIdx;
   state.currentRadio = null;
   state.triedJsonpFallback = false;
-  setPlayerMode(false);
+  setSegmentedMode(false);
 
-  const url = song.audioUrl || (song.fileId ? `https://drive.usercontent.google.com/download?id=${encodeURIComponent(song.fileId)}&export=download&confirm=t` : "");
-  dom.audio.src = url;
+  const srcUrl = song.audioUrl || (song.fileId ? `https://drive.usercontent.google.com/download?id=${encodeURIComponent(song.fileId)}&export=download&confirm=t` : "");
+  dom.audio.src = srcUrl;
   dom.audio.playbackRate = dom.sfxEnableToggle.checked ? Number(dom.tempoSlider.value) : 1;
   dom.title.textContent = song.title;
-  dom.artist.textContent = `${song.artist} · ${song.album}`;
-  setCoverWithFallback(dom.cover, song.coverUrl, true);
-  setStatusPill("PLAYING • Music", true);
+  dom.artist.textContent = `♫ ${song.artist} - ${song.album}`;
+  applyCover(dom.cover, song.coverUrl);
+  setStatusPill("PLAYING • Server Stream", true);
 
-  syncActionButtonsAndDriveUI();
-  resumeAudioEngine();
-  dom.audio.play().catch(() => tryJsonpStream(song));
+  updateButtonsAndDrive();
+  resumeAudioGraph();
+  dom.audio.play().catch(() => tryStreamFallback(song));
   renderTracksList();
 }
 
-async function tryJsonpStream(song) {
+async function tryStreamFallback(song) {
   if (state.triedJsonpFallback || !CONFIG.GAS_WEBAPP_URL || !song || !song.fileId || !state.user) return;
   state.triedJsonpFallback = true;
-  setStatusPill("STREAMING • Via Server...", true);
+  setStatusPill("STREAMING • Fallback...", true);
 
   try {
     const res = await gasJsonp({
@@ -751,45 +744,41 @@ async function tryJsonpStream(song) {
   }
 }
 
-function playRadioStation(station) {
+function playRadio(station) {
   if (!station || !station.stream) return;
   state.currentRadio = station;
   state.currentIndex = -1;
-  setPlayerMode(true);
+  setSegmentedMode(true);
 
   dom.audio.src = station.stream;
   dom.audio.playbackRate = 1;
   dom.title.textContent = station.name;
-  dom.artist.textContent = station.genre || "Live Radio";
-  setCoverWithFallback(dom.cover, station.thumb, true);
+  dom.artist.textContent = `📻 ${station.genre || "Live Radio"}`;
+  applyCover(dom.cover, station.thumb);
   setStatusPill("LIVE • Radio Stream", true);
 
-  syncActionButtonsAndDriveUI();
-  resumeAudioEngine();
-  dom.audio.play().catch(() => setStatusPill("RADIO UNAVAILABLE", false));
+  updateButtonsAndDrive();
+  resumeAudioGraph();
+  dom.audio.play().catch(() => setStatusPill("RADIO OFFLINE", false));
   renderRadioList();
 }
 
 function togglePlayPause() {
-  resumeAudioEngine();
+  resumeAudioGraph();
   if (!dom.audio.src) {
-    if (state.isRadio && state.radio.length) {
-      playRadioStation(state.radio[0]);
-    } else if (state.songs.length) {
-      playSongByFilteredIndex(0);
-    } else if (state.radio.length) {
-      playRadioStation(state.radio[0]);
-    }
+    if (state.isRadio && state.radio.length) playRadio(state.radio[0]);
+    else if (state.songs.length) playSongByFilteredIndex(0);
+    else if (state.radio.length) playRadio(state.radio[0]);
     return;
   }
   if (dom.audio.paused) dom.audio.play().catch(() => {});
   else dom.audio.pause();
 }
 
-function playNextTrack() {
+function playNext() {
   if (state.isRadio) {
     const cur = state.radio.findIndex((r) => state.currentRadio && r.id === state.currentRadio.id);
-    playRadioStation(state.radio[(cur + 1) % state.radio.length]);
+    playRadio(state.radio[(cur + 1) % state.radio.length]);
     return;
   }
   const list = getFilteredSongs();
@@ -803,10 +792,10 @@ function playNextTrack() {
   }
 }
 
-function playPrevTrack() {
+function playPrev() {
   if (state.isRadio) {
     const cur = state.radio.findIndex((r) => state.currentRadio && r.id === state.currentRadio.id);
-    playRadioStation(state.radio[(cur - 1 + state.radio.length) % state.radio.length]);
+    playRadio(state.radio[(cur - 1 + state.radio.length) % state.radio.length]);
     return;
   }
   const list = getFilteredSongs();
@@ -816,15 +805,15 @@ function playPrevTrack() {
   playSongByFilteredIndex((cur - 1 + list.length) % list.length);
 }
 
-/* ---------------- TRACKS & RADIO LISTS ---------------- */
+/* ---------------- TRACKS & RADIO RENDER ---------------- */
 function getFilteredSongs() {
   const q = (dom.trackSearch.value || "").trim().toLowerCase();
   return state.songs.filter((s) => {
-    const matchesQ = !q ||
+    const hit = !q ||
       s.title.toLowerCase().includes(q) ||
       s.artist.toLowerCase().includes(q) ||
       s.album.toLowerCase().includes(q);
-    if (!matchesQ) return false;
+    if (!hit) return false;
     if (state.selectedAlbum && s.album !== state.selectedAlbum) return false;
     if (state.activeFilter === "favorites") return state.favorites.has(s.id);
     if (state.activeFilter === "offline") return state.offlineIds.includes(s.id);
@@ -835,24 +824,23 @@ function getFilteredSongs() {
 function renderTracksList() {
   dom.tracksList.innerHTML = "";
 
-  // Agar Albums filter active hai aur koi album select nahi hui, toh albums dikhayein
   if (state.activeFilter === "albums" && !state.selectedAlbum) {
-    const albumMap = new Map();
+    const map = new Map();
     state.songs.forEach((s) => {
-      const alb = s.album || "General";
-      albumMap.set(alb, (albumMap.get(alb) || 0) + 1);
+      const k = s.album || "General";
+      map.set(k, (map.get(k) || 0) + 1);
     });
-    if (!albumMap.size) {
+    if (!map.size) {
       dom.tracksList.innerHTML = `<div class="muted" style="padding:18px;text-align:center;">Koi album nahi mila.</div>`;
       return;
     }
-    albumMap.forEach((count, albName) => {
+    map.forEach((count, alb) => {
       const card = document.createElement("div");
-      card.className = "song-row-card";
-      card.innerHTML = `<img src="${CONFIG.DEFAULT_LOGO}" class="song-row-thumb" /><div class="song-row-info"><div class="song-row-title">${escapeHtml(albName)}</div><div class="song-row-sub">${count} tracks</div></div><span>›</span>`;
+      card.className = "glass-item-card";
+      card.innerHTML = `<img src="${CONFIG.DEFAULT_LOGO}" class="glass-item-thumb" /><div class="glass-item-info"><div class="glass-item-title">${escapeHtml(alb)}</div><div class="glass-item-sub">${count} tracks</div></div><span>›</span>`;
       card.addEventListener("click", () => {
-        state.selectedAlbum = albName;
-        updateFilterBadge();
+        state.selectedAlbum = alb;
+        updateFilterPill();
         renderTracksList();
       });
       dom.tracksList.appendChild(card);
@@ -861,20 +849,20 @@ function renderTracksList() {
   }
 
   if (state.selectedAlbum) {
-    const backBar = document.createElement("div");
-    backBar.className = "song-row-card";
-    backBar.innerHTML = `<div class="song-row-info"><div class="song-row-title">← All Albums (${escapeHtml(state.selectedAlbum)})</div><div class="song-row-sub">Tap to return to album list</div></div>`;
-    backBar.addEventListener("click", () => {
+    const backCard = document.createElement("div");
+    backCard.className = "glass-item-card";
+    backCard.innerHTML = `<div class="glass-item-info"><div class="glass-item-title">← All Albums (${escapeHtml(state.selectedAlbum)})</div><div class="glass-item-sub">Tap to go back</div></div>`;
+    backCard.addEventListener("click", () => {
       state.selectedAlbum = "";
-      updateFilterBadge();
+      updateFilterPill();
       renderTracksList();
     });
-    dom.tracksList.appendChild(backBar);
+    dom.tracksList.appendChild(backCard);
   }
 
   const list = getFilteredSongs();
   if (!list.length) {
-    dom.tracksList.innerHTML += `<div class="muted" style="padding:18px;text-align:center;">Koi track nahi mila.</div>`;
+    dom.tracksList.innerHTML += `<div class="muted" style="padding:18px;text-align:center;">Koi song nahi mila.</div>`;
     return;
   }
 
@@ -882,29 +870,31 @@ function renderTracksList() {
   const frag = document.createDocumentFragment();
 
   list.forEach((song, idx) => {
-    const isPlayingNow = !state.isRadio && activeSong && activeSong.id === song.id;
+    const isNow = !state.isRadio && activeSong && activeSong.id === song.id;
     const isFav = state.favorites.has(song.id);
 
     const card = document.createElement("div");
-    card.className = "song-row-card" + (isPlayingNow ? " active-track" : "");
+    card.className = "glass-item-card" + (isNow ? " active-song" : "");
 
     const thumb = document.createElement("img");
-    thumb.className = "song-row-thumb";
+    thumb.className = "glass-item-thumb";
     thumb.src = resolveCover(song.coverUrl);
     thumb.loading = "lazy";
     thumb.onerror = () => { thumb.src = CONFIG.DEFAULT_LOGO; };
 
     const info = document.createElement("div");
-    info.className = "song-row-info";
-    info.innerHTML = `<div class="song-row-title">${escapeHtml(song.title)}</div><div class="song-row-sub">${escapeHtml(song.album)}</div>`;
+    info.className = "glass-item-info";
+    info.innerHTML = `<div class="glass-item-title">${escapeHtml(song.title)}</div><div class="glass-item-sub">${escapeHtml(song.album)}</div>`;
 
     const favBtn = document.createElement("button");
     favBtn.type = "button";
-    favBtn.className = "row-fav-btn" + (isFav ? " active" : "");
+    favBtn.className = "neon-circle-btn" + (isFav ? " glow-pink" : "");
+    favBtn.style.width = "36px";
+    favBtn.style.height = "36px";
     favBtn.textContent = isFav ? "♥" : "♡";
-    favBtn.addEventListener("click", (ev) => {
-      ev.stopPropagation();
-      toggleFavoriteId(song.id);
+    favBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleFavorite(song.id);
     });
 
     card.appendChild(thumb);
@@ -914,7 +904,6 @@ function renderTracksList() {
       playSongByFilteredIndex(idx);
       switchTab("player");
     });
-
     frag.appendChild(card);
   });
 
@@ -931,21 +920,21 @@ function renderRadioList() {
   list.forEach((st) => {
     const active = state.isRadio && state.currentRadio && state.currentRadio.id === st.id;
     const card = document.createElement("div");
-    card.className = "song-row-card" + (active ? " active-track" : "");
+    card.className = "glass-item-card" + (active ? " active-song" : "");
 
     const thumb = document.createElement("img");
-    thumb.className = "song-row-thumb";
+    thumb.className = "glass-item-thumb";
     thumb.src = resolveCover(st.thumb);
     thumb.onerror = () => { thumb.src = CONFIG.DEFAULT_LOGO; };
 
     const info = document.createElement("div");
-    info.className = "song-row-info";
-    info.innerHTML = `<div class="song-row-title">${escapeHtml(st.name)}</div><div class="song-row-sub">${escapeHtml(st.genre || "Live Radio")}</div>`;
+    info.className = "glass-item-info";
+    info.innerHTML = `<div class="glass-item-title">${escapeHtml(st.name)}</div><div class="glass-item-sub">${escapeHtml(st.genre || "Live Radio")}</div>`;
 
     card.appendChild(thumb);
     card.appendChild(info);
     card.addEventListener("click", () => {
-      playRadioStation(st);
+      playRadio(st);
       switchTab("player");
     });
     frag.appendChild(card);
@@ -953,26 +942,24 @@ function renderRadioList() {
   dom.radioList.appendChild(frag);
 }
 
-/* ---------------- UPLOAD & ADMIN PANEL (MATCHES CODE.GS) ---------------- */
-async function handleUploadSong() {
-  if (!CONFIG.GAS_WEBAPP_URL || !state.user) {
-    return alert("Pehle sign in karein.");
-  }
+/* ---------------- UPLOAD & ADMIN ---------------- */
+async function handleUpload() {
+  if (!CONFIG.GAS_WEBAPP_URL || !state.user) return alert("Pehle sign in karein.");
   const title = dom.uploadTitle.value.trim();
   const artist = dom.uploadArtist.value.trim() || "AD Music";
   const album = dom.uploadAlbum.value.trim() || "[HI-BW] New Music Hindi";
   const file = dom.uploadFileInput.files && dom.uploadFileInput.files[0];
 
   if (!title || !file) {
-    dom.uploadStatusMsg.textContent = "Song Title aur audio file dono zaroori hain.";
+    dom.uploadStatusMsg.textContent = "Song Title aur file dono zaroori hain.";
     return;
   }
 
   dom.uploadSongBtn.disabled = true;
-  dom.uploadStatusMsg.textContent = "Uploading file...";
+  dom.uploadStatusMsg.textContent = "Uploading...";
 
   try {
-    const base64 = await fileToBase64(file);
+    const base64 = await readFileBase64(file);
     const res = await gasPost({
       action: "uploadSong",
       email: state.user.email,
@@ -993,26 +980,26 @@ async function handleUploadSong() {
       dom.uploadStatusMsg.textContent = (res && res.error) || "Upload failed.";
     }
   } catch (err) {
-    dom.uploadStatusMsg.textContent = "Upload error: " + err.message;
+    dom.uploadStatusMsg.textContent = "Error: " + err.message;
   } finally {
     dom.uploadSongBtn.disabled = false;
   }
 }
 
-function fileToBase64(file) {
+function readFileBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
-      const result = String(reader.result || "");
-      const commaIdx = result.indexOf(",");
-      resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
+      const s = String(reader.result || "");
+      const idx = s.indexOf(",");
+      resolve(idx >= 0 ? s.slice(idx + 1) : s);
     };
     reader.onerror = reject;
     reader.readAsDataURL(file);
   });
 }
 
-async function loadAdminPanelData() {
+async function loadAdminData() {
   if (!CONFIG.GAS_WEBAPP_URL || !state.user || String(state.user.role).toUpperCase() !== "ADMIN") return;
 
   try {
@@ -1025,110 +1012,114 @@ async function loadAdminPanelData() {
 
     const pending = res.pendingSongs || [];
     dom.pendingCount.textContent = String(pending.length);
-    if (!pending.length) {
-      dom.pendingList.textContent = "No pending songs";
-    } else {
-      dom.pendingList.innerHTML = pending.map((p) => `
-        <div class="song-row-card" style="justify-content:space-between;">
-          <span>${escapeHtml(p.title)} <small class="muted">(${escapeHtml(p.uploadedBy)})</small></span>
-          <div class="inline-row">
-            <button class="amber-btn sm-btn" onclick="adminReviewSong('${escapeHtml(p.id)}','APPROVE')">Approve</button>
-            <button class="red-ghost-btn" style="padding:6px 10px;font-size:0.76rem;" onclick="adminReviewSong('${escapeHtml(p.id)}','REJECT')">Reject</button>
+    dom.pendingList.innerHTML = pending.length
+      ? pending.map((p) => `
+          <div class="glass-item-card" style="justify-content:space-between;">
+            <span>${escapeHtml(p.title)}</span>
+            <div class="inline-flex-row">
+              <button class="primary-btn sm" onclick="reviewSong('${escapeHtml(p.id)}','APPROVE')">Approve</button>
+              <button class="danger-btn" style="padding:6px 10px;font-size:0.75rem;" onclick="reviewSong('${escapeHtml(p.id)}','REJECT')">Reject</button>
+            </div>
           </div>
-        </div>
-      `).join("");
-    }
+        `).join("")
+      : "No pending songs";
 
     const codes = res.codes || [];
     dom.activeCodesList.innerHTML = codes.map((c) => `
-      <div class="song-row-card" style="justify-content:space-between;">
-        <span><strong>${escapeHtml(c.code)}</strong> (${escapeHtml(c.role)}) • ${c.usedCount}/${c.maxUses} • ${c.status}</span>
-        <button class="ghost-btn" style="padding:5px 10px;font-size:0.75rem;" onclick="adminRevokeCode('${escapeHtml(c.code)}')">Revoke</button>
+      <div class="glass-item-card" style="justify-content:space-between;">
+        <span><strong>${escapeHtml(c.code)}</strong> (${escapeHtml(c.role)}) • ${c.usedCount}/${c.maxUses}</span>
+        <button class="secondary-btn" style="padding:5px 10px;font-size:0.75rem;" onclick="revokeCode('${escapeHtml(c.code)}')">Revoke</button>
       </div>
     `).join("");
 
     const users = res.users || [];
     dom.registeredUsersList.innerHTML = users.map((u) => `
-      <div class="song-row-card" style="justify-content:space-between;flex-wrap:wrap;">
+      <div class="glass-item-card" style="justify-content:space-between;flex-wrap:wrap;">
         <div>
-          <div class="song-row-title">${escapeHtml(u.name)} (${escapeHtml(u.role)})</div>
-          <div class="song-row-sub">${escapeHtml(u.email)} • ${u.status}</div>
+          <div class="glass-item-title">${escapeHtml(u.name)} (${escapeHtml(u.role)})</div>
+          <div class="glass-item-sub">${escapeHtml(u.email)} • ${u.status}</div>
         </div>
-        <div class="inline-row">
-          <button class="ghost-btn" style="padding:6px 10px;font-size:0.75rem;" onclick="adminResetDev('${escapeHtml(u.email)}')">Reset Dev</button>
-          <button class="ghost-btn" style="padding:6px 10px;font-size:0.75rem;" onclick="adminToggleBlock('${escapeHtml(u.email)}','${u.status === "BLOCKED" ? "ACTIVE" : "BLOCKED"}')">${u.status === "BLOCKED" ? "Unblock" : "Block"}</button>
+        <div class="inline-flex-row">
+          <button class="secondary-btn" style="padding:6px 10px;font-size:0.75rem;" onclick="resetDev('${escapeHtml(u.email)}')">Reset Dev</button>
+          <button class="secondary-btn" style="padding:6px 10px;font-size:0.75rem;" onclick="toggleBlock('${escapeHtml(u.email)}','${u.status === "BLOCKED" ? "ACTIVE" : "BLOCKED"}')">${u.status === "BLOCKED" ? "Unblock" : "Block"}</button>
         </div>
       </div>
     `).join("");
   } catch {}
 }
 
-window.adminReviewSong = async (songId, decision) => {
+window.reviewSong = async (songId, decision) => {
   await gasPost({ action: "reviewSong", email: state.user.email, songId, decision });
-  loadAdminPanelData();
+  loadAdminData();
   syncLibrary(false);
 };
 
-window.adminRevokeCode = async (code) => {
+window.revokeCode = async (code) => {
   await gasPost({ action: "manageCode", subAction: "REVOKE", email: state.user.email, code });
-  loadAdminPanelData();
+  loadAdminData();
 };
 
-window.adminResetDev = async (targetEmail) => {
+window.resetDev = async (targetEmail) => {
   const res = await gasPost({ action: "manageUser", subAction: "RESET_DEVICE", email: state.user.email, targetEmail });
-  alert((res && res.message) || "Device reset done.");
-  loadAdminPanelData();
+  alert((res && res.message) || "Device reset.");
+  loadAdminData();
 };
 
-window.adminToggleBlock = async (targetEmail, status) => {
+window.toggleBlock = async (targetEmail, status) => {
   await gasPost({ action: "manageUser", email: state.user.email, targetEmail, status });
-  loadAdminPanelData();
+  loadAdminData();
 };
 
-/* ---------------- VISUALIZER ---------------- */
-function startVisualizer() {
+/* ---------------- 360° NEON RING VISUALIZER ---------------- */
+function startVisualizerLoop() {
   const ctx = dom.canvas.getContext("2d");
-  const data = new Uint8Array(64);
+  const freq = new Uint8Array(64);
   let phase = 0;
 
-  function render() {
-    requestAnimationFrame(render);
+  function draw() {
+    requestAnimationFrame(draw);
     const w = dom.canvas.width;
     const h = dom.canvas.height;
     const cx = w / 2;
     const cy = h / 2;
-    const radius = Math.min(w, h) * 0.36;
+    const innerR = Math.min(w, h) * 0.325;
 
     ctx.clearRect(0, 0, w, h);
 
-    let hasFreq = false;
+    let activeFreq = false;
     if (state.analyser && state.isPlaying && !state.isRadio) {
-      state.analyser.getByteFrequencyData(data);
-      hasFreq = data.some((v) => v > 5);
+      state.analyser.getByteFrequencyData(freq);
+      activeFreq = freq.some((v) => v > 4);
     }
 
-    const bars = 48;
-    for (let i = 0; i < bars; i++) {
-      let len = 2;
-      if (hasFreq) {
-        len = 3 + (data[i % data.length] / 255) * 20;
+    const ticks = 72;
+    for (let i = 0; i < ticks; i++) {
+      let tickLen = 3;
+      if (activeFreq) {
+        tickLen = 4 + (freq[i % freq.length] / 255) * 24;
       } else if (state.isPlaying) {
-        phase += 0.0015;
-        len = 3 + Math.abs(Math.sin(phase + i * 0.25)) * 8;
+        phase += 0.0014;
+        tickLen = 4 + Math.abs(Math.sin(phase + i * 0.24)) * 10;
       }
 
-      const ang = (i / bars) * Math.PI * 2 - Math.PI / 2;
-      const x1 = cx + Math.cos(ang) * radius;
-      const y1 = cy + Math.sin(ang) * radius;
-      const x2 = cx + Math.cos(ang) * (radius + len);
-      const y2 = cy + Math.sin(ang) * (radius + len);
+      const angle = (i / ticks) * Math.PI * 2 - Math.PI / 2;
+      const x1 = cx + Math.cos(angle) * innerR;
+      const y1 = cy + Math.sin(angle) * innerR;
+      const x2 = cx + Math.cos(angle) * (innerR + tickLen);
+      const y2 = cy + Math.sin(angle) * (innerR + tickLen);
 
+      const t = i / ticks;
       const grad = ctx.createLinearGradient(x1, y1, x2, y2);
-      grad.addColorStop(0, "#22d3ee");
-      grad.addColorStop(1, "#a855f7");
+      if (t < 0.5) {
+        grad.addColorStop(0, "#22e5ff");
+        grad.addColorStop(1, "#3b82f6");
+      } else {
+        grad.addColorStop(0, "#3b82f6");
+        grad.addColorStop(1, "#a855f7");
+      }
 
       ctx.strokeStyle = grad;
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 3;
       ctx.lineCap = "round";
       ctx.beginPath();
       ctx.moveTo(x1, y1);
@@ -1136,47 +1127,63 @@ function startVisualizer() {
       ctx.stroke();
     }
   }
-  render();
+  draw();
 }
 
 /* ---------------- UI & EVENTS ---------------- */
-function switchTab(tabName) {
-  dom.topTabs.forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
-  dom.views.forEach((v) => v.classList.toggle("active", v.id === `view-${tabName}`));
+function switchTab(tab) {
+  dom.topTabs.forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+  dom.views.forEach((v) => v.classList.toggle("active", v.id === `view-${tab}`));
 }
 
-function getCurrentMediaId() {
+function getActiveId() {
   if (state.isRadio) return state.currentRadio ? state.currentRadio.id : null;
   const s = state.songs[state.currentIndex];
   return s ? s.id : null;
 }
 
-function toggleFavoriteId(id) {
+function toggleFavorite(id) {
   if (!id) return;
   if (state.favorites.has(id)) state.favorites.delete(id);
   else state.favorites.add(id);
   safeSet(CONFIG.STORAGE_KEYS.FAVS, Array.from(state.favorites));
-  syncActionButtonsAndDriveUI();
+  updateButtonsAndDrive();
   renderTracksList();
 }
 
-function syncActionButtonsAndDriveUI() {
-  const id = getCurrentMediaId();
+async function handleShareTrack() {
+  const shareText = `${dom.title.textContent} — ${dom.artist.textContent}`;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: "AD Music", text: shareText, url: location.href });
+      return;
+    } catch {}
+  }
+  try {
+    await navigator.clipboard?.writeText(`${shareText} (${location.href})`);
+    alert("Track info copied!");
+  } catch {
+    alert(shareText);
+  }
+}
+
+function updateButtonsAndDrive() {
+  const id = getActiveId();
   const isFav = !!(id && state.favorites.has(id));
   dom.favTrackBtn.textContent = isFav ? "♥" : "♡";
-  dom.favTrackBtn.classList.toggle("active", isFav);
+  dom.favTrackBtn.classList.toggle("glow-pink", isFav);
 
   const isOff = !state.isRadio && !!(id && state.offlineIds.includes(id));
-  dom.offlineSaveBtn.classList.toggle("active", isOff);
+  dom.offlineSaveBtn.classList.toggle("glow-cyan", isOff);
   dom.offlineCountNum.textContent = String(state.offlineIds.length);
 
   dom.driveTrackTitle.textContent = dom.title.textContent;
-  dom.driveTrackSub.textContent = `♫ ${dom.artist.textContent}`;
+  dom.driveTrackSub.textContent = dom.artist.textContent;
 }
 
 function bindEvents() {
   dom.topTabs.forEach((btn) => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
-  dom.loginBtn.addEventListener("click", handleAuthLogin);
+  dom.loginBtn.addEventListener("click", handleSignIn);
   dom.signOutBtn.addEventListener("click", handleSignOut);
 
   dom.dismissBroadcastBtn.addEventListener("click", () => {
@@ -1184,19 +1191,20 @@ function bindEvents() {
     dom.broadcastBanner.classList.add("hidden");
   });
 
-  dom.modeToggleSwitch.addEventListener("click", () => {
-    const nextRadio = !state.isRadio;
-    setPlayerMode(nextRadio);
-    if (nextRadio && state.radio.length) {
-      playRadioStation(state.radio[0]);
-    } else if (!nextRadio && state.songs.length) {
-      playSongByFilteredIndex(state.currentIndex >= 0 ? state.currentIndex : 0);
-    }
+  // Segmented Music / Radio toggle
+  dom.segMusicBtn.addEventListener("click", () => {
+    setSegmentedMode(false);
+    if (state.songs.length) playSongByFilteredIndex(state.currentIndex >= 0 ? state.currentIndex : 0);
+  });
+
+  dom.segRadioBtn.addEventListener("click", () => {
+    setSegmentedMode(true);
+    if (state.radio.length) playRadio(state.radio[0]);
   });
 
   dom.playPauseBtn.addEventListener("click", togglePlayPause);
-  dom.nextBtn.addEventListener("click", playNextTrack);
-  dom.prevBtn.addEventListener("click", playPrevTrack);
+  dom.nextBtn.addEventListener("click", playNext);
+  dom.prevBtn.addEventListener("click", playPrev);
 
   dom.rewind10Btn.addEventListener("click", () => {
     if (!state.isRadio && Number.isFinite(dom.audio.currentTime)) {
@@ -1213,21 +1221,21 @@ function bindEvents() {
   dom.volToggleBtn.addEventListener("click", () => {
     dom.audio.muted = !dom.audio.muted;
     dom.volToggleBtn.textContent = dom.audio.muted ? "🔇" : "🔊";
-    dom.volToggleBtn.classList.toggle("active", dom.audio.muted);
+    dom.volToggleBtn.classList.toggle("glow-cyan", !dom.audio.muted);
   });
 
   dom.repeatBtn.addEventListener("click", () => {
     state.repeatMode = (state.repeatMode + 1) % 3;
-    dom.repeatBtn.classList.toggle("active", state.repeatMode > 0);
+    dom.repeatBtn.classList.toggle("glow-cyan", state.repeatMode > 0);
     dom.repeatBtn.textContent = state.repeatMode === 2 ? "🔂" : "🔁";
   });
 
   dom.shuffleBtn.addEventListener("click", () => {
     state.shuffle = !state.shuffle;
-    dom.shuffleBtn.classList.toggle("active", state.shuffle);
+    dom.shuffleBtn.classList.toggle("glow-blue", state.shuffle);
   });
 
-  dom.favTrackBtn.addEventListener("click", () => toggleFavoriteId(getCurrentMediaId()));
+  dom.favTrackBtn.addEventListener("click", () => toggleFavorite(getActiveId()));
 
   dom.offlineSaveBtn.addEventListener("click", () => {
     if (state.isRadio) return;
@@ -1239,26 +1247,22 @@ function bindEvents() {
       state.offlineIds.push(song.id);
     }
     safeSet(CONFIG.STORAGE_KEYS.OFFLINE, state.offlineIds);
-    syncActionButtonsAndDriveUI();
+    updateButtonsAndDrive();
     renderTracksList();
   });
 
-  dom.trimBtn.addEventListener("click", () => {
-    if (!state.isRadio && Number.isFinite(dom.audio.currentTime)) {
-      dom.audio.currentTime = Math.min(dom.audio.duration || 0, dom.audio.currentTime + 30);
-    }
-  });
+  dom.shareTrackBtn.addEventListener("click", handleShareTrack);
 
   dom.audio.addEventListener("play", () => {
     state.isPlaying = true;
     dom.playPauseGlyph.textContent = "❚❚";
-    dom.drivePlayBtn.innerHTML = "⏸<small>PLAY / PAUSE</small>";
+    dom.drivePlayBtn.innerHTML = "⏸<div style=\"font-size:0.7rem;\">PLAY / PAUSE</div>";
   });
 
   dom.audio.addEventListener("pause", () => {
     state.isPlaying = false;
-    dom.playPauseGlyph.textContent = "AD";
-    dom.drivePlayBtn.innerHTML = "▶<small>PLAY / PAUSE</small>";
+    dom.playPauseGlyph.textContent = "▶";
+    dom.drivePlayBtn.innerHTML = "▶<div style=\"font-size:0.7rem;\">PLAY / PAUSE</div>";
   });
 
   dom.audio.addEventListener("timeupdate", () => {
@@ -1267,18 +1271,23 @@ function bindEvents() {
     const dur = dom.audio.duration || 0;
     dom.currentTime.textContent = formatTime(cur);
     dom.totalDuration.textContent = formatTime(dur);
-    if (dur > 0) dom.seekBar.value = (cur / dur) * 100;
-
+    if (dur > 0) {
+      const pct = (cur / dur) * 100;
+      dom.seekBar.value = pct;
+      updateSeekFill(pct);
+    }
     if (dom.skipSilenceChk.checked && dur > 5 && dur - cur <= 2 && !state.fading) {
       state.fading = true;
-      playNextTrack();
+      playNext();
       setTimeout(() => { state.fading = false; }, 1500);
     }
   });
 
   dom.seekBar.addEventListener("input", () => {
+    const pct = Number(dom.seekBar.value);
+    updateSeekFill(pct);
     if (!state.isRadio && dom.audio.duration) {
-      dom.audio.currentTime = (Number(dom.seekBar.value) / 100) * dom.audio.duration;
+      dom.audio.currentTime = (pct / 100) * dom.audio.duration;
     }
   });
 
@@ -1287,32 +1296,31 @@ function bindEvents() {
       dom.audio.currentTime = 0;
       dom.audio.play().catch(() => {});
     } else {
-      playNextTrack();
+      playNext();
     }
   });
 
   dom.trackSearch.addEventListener("input", renderTracksList);
-  dom.chipBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      dom.chipBtns.forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      state.activeFilter = btn.dataset.filter;
+  dom.filterChips.forEach((chip) => {
+    chip.addEventListener("click", () => {
+      dom.filterChips.forEach((c) => c.classList.remove("active"));
+      chip.classList.add("active");
+      state.activeFilter = chip.dataset.filter;
       if (state.activeFilter !== "albums") state.selectedAlbum = "";
-      updateFilterBadge();
+      updateFilterPill();
       renderTracksList();
     });
   });
 
   dom.radioSearch.addEventListener("input", renderRadioList);
 
-  // EQ & Sound Effect listeners
-  dom.presetPills.forEach((pill) => {
-    pill.addEventListener("click", () => {
-      dom.presetPills.forEach((p) => p.classList.remove("active"));
-      pill.classList.add("active");
-      const presetArr = CONFIG.EQ_PRESETS[pill.dataset.preset] || CONFIG.EQ_PRESETS.normal;
-      dom.eq10Sliders.forEach((s, i) => { s.value = presetArr[i] ?? 0; });
-      applyAudioControlsToEngine();
+  dom.presetChips.forEach((p) => {
+    p.addEventListener("click", () => {
+      dom.presetChips.forEach((x) => x.classList.remove("active"));
+      p.classList.add("active");
+      const arr = CONFIG.EQ_PRESETS[p.dataset.preset] || CONFIG.EQ_PRESETS.normal;
+      dom.eq10Sliders.forEach((sl, i) => { sl.value = arr[i] ?? 0; });
+      applyAudioSettings();
       saveAudioPrefs();
     });
   });
@@ -1323,28 +1331,17 @@ function bindEvents() {
     dom.trebleDialSlider, dom.masterVolSlider, dom.preampSlider,
     dom.autodjToggle
   ].forEach((el) => {
-    el.addEventListener("input", () => {
-      applyAudioControlsToEngine();
-      saveAudioPrefs();
-    });
-    el.addEventListener("change", () => {
-      applyAudioControlsToEngine();
-      saveAudioPrefs();
-    });
+    el.addEventListener("input", () => { applyAudioSettings(); saveAudioPrefs(); });
+    el.addEventListener("change", () => { applyAudioSettings(); saveAudioPrefs(); });
   });
 
-  dom.eq10Sliders.forEach((s) => {
-    s.addEventListener("input", () => {
-      applyAudioControlsToEngine();
-      saveAudioPrefs();
-    });
-  });
+  dom.eq10Sliders.forEach((s) => s.addEventListener("input", () => { applyAudioSettings(); saveAudioPrefs(); }));
 
-  dom.fxChips.forEach((chip) => {
-    chip.addEventListener("click", () => {
-      dom.fxChips.forEach((c) => c.classList.remove("active"));
-      chip.classList.add("active");
-      applyAudioControlsToEngine();
+  dom.fxChips.forEach((c) => {
+    c.addEventListener("click", () => {
+      dom.fxChips.forEach((x) => x.classList.remove("active"));
+      c.classList.add("active");
+      applyAudioSettings();
       saveAudioPrefs();
     });
   });
@@ -1378,13 +1375,12 @@ function bindEvents() {
     });
   });
 
-  // Settings & Admin listeners
   dom.clearOfflineBtn.addEventListener("click", () => {
     state.offlineIds = [];
     safeSet(CONFIG.STORAGE_KEYS.OFFLINE, []);
-    syncActionButtonsAndDriveUI();
+    updateButtonsAndDrive();
     renderTracksList();
-    alert("Offline cache cleared.");
+    alert("Offline list cleared.");
   });
 
   dom.preloadNextChk.addEventListener("change", saveEnginePrefs);
@@ -1392,19 +1388,19 @@ function bindEvents() {
 
   dom.accentDots.forEach((dot) => {
     dot.addEventListener("click", () => {
-      applyAccentColor(dot.dataset.accent);
+      applyAccent(dot.dataset.accent);
       saveEnginePrefs();
     });
   });
 
-  dom.uploadSongBtn.addEventListener("click", handleUploadSong);
+  dom.uploadSongBtn.addEventListener("click", handleUpload);
 
   dom.openMessagesBtn.addEventListener("click", () => {
-    alert(dom.broadcastText.textContent || "No active broadcast messages.");
+    alert(dom.broadcastText.textContent || "Koi naya broadcast message nahi hai.");
   });
 
   dom.openInfoBtn.addEventListener("click", () => {
-    alert("AD Music • Maruthi Technologies\nPersonal Audio & Live Radio PWA");
+    alert("AD Music • Maruthi Technologies\nNeon Glass Audio & Live Radio PWA");
   });
 
   dom.syncDriveBtn.addEventListener("click", async () => {
@@ -1445,37 +1441,33 @@ function bindEvents() {
     if (res && res.ok) {
       dom.genCodeInput.value = "";
       dom.genEmailInput.value = "";
-      alert(`Code ${res.code} generated!` + (res.mailSent ? " Email sent." : ""));
-      loadAdminPanelData();
+      alert(`Code ${res.code} created!` + (res.mailSent ? " Email sent." : ""));
+      loadAdminData();
     } else {
       alert((res && res.error) || "Code creation failed.");
     }
   });
 
-  // Car / Drive Mode listeners
-  const openDrive = () => {
-    syncActionButtonsAndDriveUI();
+  // Drive Mode
+  dom.openCarModeBtn.addEventListener("click", () => {
+    updateButtonsAndDrive();
     dom.driveOverlay.classList.remove("hidden");
-  };
-  dom.openCarModeBtn.addEventListener("click", openDrive);
+  });
   dom.closeDriveBtn.addEventListener("click", () => dom.driveOverlay.classList.add("hidden"));
-
   dom.driveMusicPill.addEventListener("click", () => {
-    setPlayerMode(false);
+    setSegmentedMode(false);
     if (state.songs.length) playSongByFilteredIndex(state.currentIndex >= 0 ? state.currentIndex : 0);
   });
-
   dom.driveRadioPill.addEventListener("click", () => {
-    setPlayerMode(true);
-    if (state.radio.length) playRadioStation(state.radio[0]);
+    setSegmentedMode(true);
+    if (state.radio.length) playRadio(state.radio[0]);
   });
-
   dom.drivePlayBtn.addEventListener("click", togglePlayPause);
-  dom.driveNextBtn.addEventListener("click", playNextTrack);
-  dom.drivePrevBtn.addEventListener("click", playPrevTrack);
+  dom.driveNextBtn.addEventListener("click", playNext);
+  dom.drivePrevBtn.addEventListener("click", playPrev);
 }
 
-function registerServiceWorker() {
+function registerSW() {
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
