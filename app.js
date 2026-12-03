@@ -1,9 +1,10 @@
 /* =========================================================================
-   AD MUSIC — UPDATED COMPLETE APP.JS (NEON GLASS + SOUND FIX + CODE.GS v5.3)
+   AD MUSIC — UNIFIED APP ENGINE (360° SVG VISUALIZER + 200% BOOST + EQ)
    ========================================================================= */
 
+import { createEqEngine } from "./eq-engine.js";
+
 const CONFIG = {
-  // Apna Google Apps Script Web App URL yahan paste karein:
   GAS_WEBAPP_URL: "https://script.google.com/macros/s/AKfycbwSr-j8h-BR8mgzU2c-9K0yuLokz7qcTAV8uxsW3ih8XLOADPCamdIg6OxIt7sNsZqQ/exec",
   DEFAULT_LOGO: "thumb/logo.png",
   STORAGE_KEYS: {
@@ -12,30 +13,8 @@ const CONFIG = {
     FAVS: "ad_music_ng_favs_v2",
     OFFLINE: "ad_music_ng_offline_v2",
     SONGS: "ad_music_ng_songs_v2",
-    AUDIO_PREFS: "ad_music_ng_audio_v2",
     ENGINE_PREFS: "ad_music_ng_engine_v2",
     DISMISSED_BCAST: "ad_music_ng_bcast_v2"
-  },
-  EQ_PRESETS: {
-    normal: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    dance: [6, 5, 3, 0, -1, 1, 4, 5, 4, 2],
-    folk: [2, 3, 2, 1, 2, 3, 3, 2, 1, 0],
-    hiphop: [7, 6, 3, 1, -1, 1, 2, 1, 3, 4],
-    pop: [-1, 2, 5, 6, 4, 1, -1, 1, 3, 4]
-  },
-  FX_MODES: {
-    pure: { bass: 0, treble: 0, punch: 2 },
-    solid: { bass: 4, treble: 1, punch: 5 },
-    around: { bass: 2, treble: 3, punch: 4 },
-    strong: { bass: 6, treble: 3, punch: 7 },
-    steady: { bass: 2, treble: 1, punch: 3 },
-    resonant: { bass: 3, treble: -2, punch: 4 },
-    amiable: { bass: 2, treble: 2, punch: 3 },
-    tall: { bass: 1, treble: 5, punch: 4 },
-    color: { bass: 4, treble: 4, punch: 5 },
-    crisp: { bass: 0, treble: 6, punch: 4 },
-    bright: { bass: -1, treble: 7, punch: 3 },
-    express: { bass: 5, treble: 5, punch: 6 }
   },
   RADIO_STATIONS: [
     { id: "rad_1", name: "CINA Radio 1650 AM", genre: "Live Radio • World", stream: "https://listen.cineradio.ca:8000/stream", thumb: "thumb/logo.png" },
@@ -62,22 +41,16 @@ const state = {
   deviceId: "",
   sleepTimerId: null,
   fading: false,
-  audioCtx: null,
-  analyser: null,
-  sourceNode: null,
-  eqNodes: [],
-  bassNode: null,
-  trebleNode: null,
-  preampNode: null,
-  compressorNode: null,
-  triedJsonpFallback: false
+  triedJsonpFallback: false,
+  volumePct: 100,
+  isMuted: false,
+  lastNonZeroVol: 100
 };
 
 const $ = (id) => document.getElementById(id);
 
 const dom = {
-  audio: $("audio-player"),
-
+  audio: $("audio-player") || new Audio(),
   loginScreen: $("login-screen"),
   loginNameInput: $("login-name-input"),
   loginEmailInput: $("login-email-input"),
@@ -99,14 +72,16 @@ const dom = {
   segMusicBtn: $("seg-music-btn"),
   segRadioBtn: $("seg-radio-btn"),
 
-  canvas: $("visualizer-canvas"),
-  cover: $("player-cover"),
+  radialRing: $("radialRing"),
+  trackThumb: $("trackThumb") || $("player-cover"),
+  appShell: $("appShell") || document.querySelector(".app-shell"),
   title: $("track-title"),
   artist: $("track-artist"),
 
-  volToggleBtn: $("vol-toggle-btn"),
-  mainVolSlider: $("main-vol-slider"),
-  mainVolLabel: $("main-vol-label"),
+  volSlider: $("volSlider"),
+  volPct: $("volPct"),
+  volumePill: $("volumePill"),
+  muteBtn: $("rowMuteBtn") || $("vol-toggle-btn"),
   repeatBtn: $("repeat-btn"),
   shuffleBtn: $("shuffle-btn"),
   favTrackBtn: $("fav-track-btn"),
@@ -114,8 +89,8 @@ const dom = {
   shareTrackBtn: $("share-track-btn"),
 
   seekSection: $("seek-section"),
-  seekBar: $("seek-bar"),
-  currentTime: $("current-time"),
+  seekBar: $("seekBar") || $("seek-bar"),
+  currentTime: $("seekCur") || $("current-time"),
   totalDuration: $("total-duration"),
 
   rewind10Btn: $("rewind-10-btn"),
@@ -128,31 +103,6 @@ const dom = {
   trackSearch: $("track-search"),
   filterChips: document.querySelectorAll("[data-filter]"),
   tracksList: $("tracks-list"),
-
-  eqEnableToggle: $("eq-enable-toggle"),
-  presetChips: document.querySelectorAll("[data-preset]"),
-  eq10Sliders: document.querySelectorAll(".eq-10-slider"),
-  sfxEnableToggle: $("sfx-enable-toggle"),
-  tempoSlider: $("tempo-slider"),
-  tempoValText: $("tempo-val-text"),
-  punchSlider: $("punch-slider"),
-  punchValText: $("punch-val-text"),
-  extraBassToggle: $("extra-bass-toggle"),
-  fxChips: document.querySelectorAll(".fx-chip"),
-  bassDialSlider: $("bass-dial-slider"),
-  bassDialPill: $("bass-dial-pill"),
-  trebleDialSlider: $("treble-dial-slider"),
-  trebleDialPill: $("treble-dial-pill"),
-  masterVolSlider: $("master-vol-slider"),
-  masterVolText: $("master-vol-text"),
-  preampSlider: $("preamp-slider"),
-  preampValText: $("preamp-val-text"),
-  sleepTimerLabel: $("sleep-timer-label"),
-  sleepChips: document.querySelectorAll("[data-sleep]"),
-  crossfadeLabel: $("crossfade-label"),
-  fadeChips: document.querySelectorAll("[data-fade]"),
-  openCarModeBtn: $("open-car-mode-btn"),
-  autodjToggle: $("autodj-toggle"),
 
   profileName: $("profile-name"),
   profileEmail: $("profile-email"),
@@ -203,7 +153,12 @@ const dom = {
   driveNextBtn: $("drive-next-btn")
 };
 
-/* ---------------- STORAGE & HELPERS ---------------- */
+const eqEngine = createEqEngine({
+  audioEl: dom.audio,
+  onPrefsChange: () => applyBoostGain()
+});
+
+/* ---------------- HELPERS & STORAGE ---------------- */
 function safeGet(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -242,21 +197,24 @@ function resolveCover(src) {
 }
 
 function applyCover(imgEl, src) {
+  if (!imgEl) return;
   const resolved = resolveCover(src);
   imgEl.src = resolved;
   imgEl.onerror = () => {
-    if (imgEl.src !== location.origin + "/" + CONFIG.DEFAULT_LOGO) {
+    const fallbackUrl = new URL(CONFIG.DEFAULT_LOGO, location.href).href;
+    if (imgEl.src !== fallbackUrl) {
       imgEl.src = CONFIG.DEFAULT_LOGO;
     }
   };
 }
 
 function setStatusPill(text, isOnline = true) {
-  dom.serverStatusText.textContent = text;
-  dom.statusDot.classList.toggle("active", !!isOnline);
+  if (dom.serverStatusText) dom.serverStatusText.textContent = text;
+  if (dom.statusDot) dom.statusDot.classList.toggle("active", !!isOnline);
 }
 
 function updateFilterPill() {
+  if (!dom.activeFilterBadge) return;
   const fMap = { all: "All Tracks", favorites: "Favorites", offline: "Offline", albums: "Albums" };
   if (state.isRadio) {
     dom.activeFilterBadge.textContent = `📻 Radio • ${state.currentRadio ? state.currentRadio.name : "All Stations"}`;
@@ -264,27 +222,6 @@ function updateFilterPill() {
   }
   const sub = state.selectedAlbum || fMap[state.activeFilter] || "All Tracks";
   dom.activeFilterBadge.textContent = `🌐 All • ${sub}`;
-}
-
-function updateSeekFill(pct) {
-  const safePct = Math.max(0, Math.min(100, Number(pct || 0)));
-  dom.seekBar.style.background = `linear-gradient(90deg, #a855f7 0%, #22e5ff ${safePct}%, rgba(165, 195, 255, 0.22) ${safePct}%)`;
-}
-
-function setPlayerVolume(pct) {
-  const safe = Math.max(0, Math.min(100, Number(pct)));
-  dom.audio.muted = safe === 0;
-  dom.audio.volume = safe / 100;
-
-  if (dom.masterVolSlider) dom.masterVolSlider.value = String(safe);
-  if (dom.masterVolText) dom.masterVolText.textContent = `${safe}%`;
-  if (dom.mainVolSlider) dom.mainVolSlider.value = String(safe);
-  if (dom.mainVolLabel) dom.mainVolLabel.textContent = `${safe}%`;
-
-  if (dom.volToggleBtn) {
-    dom.volToggleBtn.textContent = safe === 0 ? "🔇" : "🔊";
-    dom.volToggleBtn.classList.toggle("glow-cyan", safe > 0);
-  }
 }
 
 function formatTime(sec) {
@@ -300,6 +237,163 @@ function escapeHtml(str) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function triggerPressGlow(el) {
+  if (!el) return;
+  el.classList.remove("press-glow");
+  void el.offsetWidth;
+  el.classList.add("press-glow");
+  clearTimeout(el._glowTimer);
+  el._glowTimer = setTimeout(() => el.classList.remove("press-glow"), 240);
+}
+
+/* ---------------- 0% - 200% BOOST VOLUME ENGINE ---------------- */
+function ensureAudioContextReady() {
+  if (!dom.audio) return;
+  if (!eqEngine.dsp.ctx) {
+    try {
+      eqEngine.connectAudioGraph(dom.audio);
+    } catch {}
+  }
+  if (eqEngine.dsp.ctx && eqEngine.dsp.ctx.state === "suspended") {
+    eqEngine.dsp.ctx.resume().catch(() => {});
+  }
+}
+
+function applyBoostGain() {
+  const effectivePct = state.isMuted ? 0 : state.volumePct;
+  const gainFactor = effectivePct / 100; // 100 = 1.0x, 200 = 2.0x boost
+
+  if (eqEngine.dsp.ctx && eqEngine.dsp.gain) {
+    // HTMLAudioElement volume capped at 1.0; GainNode handles up to 2.0x (200%)
+    dom.audio.volume = Math.min(1, gainFactor);
+    eqEngine.dsp.gain.gain.setTargetAtTime(gainFactor, eqEngine.dsp.ctx.currentTime, 0.015);
+  } else {
+    dom.audio.volume = Math.min(1, gainFactor);
+  }
+}
+
+function updateVolumeVisuals(val) {
+  const num = Math.max(0, Math.min(200, Number(val)));
+  state.volumePct = num;
+  state.isMuted = num === 0;
+  if (num > 0) state.lastNonZeroVol = num;
+
+  if (dom.volSlider && Number(dom.volSlider.value) !== num) {
+    dom.volSlider.value = String(num);
+  }
+  if (dom.volPct) {
+    dom.volPct.textContent = `${num}%`;
+  }
+
+  const pctOfBar = (num / 200) * 100;
+  if (dom.volSlider) {
+    if (num <= 100) {
+      // 0% - 100%: Green Neon
+      dom.volSlider.style.background = `linear-gradient(90deg, #00c853 0%, #00ff66 ${pctOfBar}%, rgba(255, 255, 255, 0.16) ${pctOfBar}%)`;
+      dom.volSlider.style.boxShadow = num > 0 ? "0 0 10px rgba(0, 255, 102, 0.55)" : "none";
+      dom.volSlider.classList.remove("boost-thumb");
+      dom.volumePill?.classList.remove("boost-active");
+      dom.volPct?.classList.remove("boost-glow");
+      dom.volPct?.classList.add("normal-glow");
+    } else {
+      // 101% - 200%: 0-50% Green Neon + 50%-pctOfBar Red Boost Neon
+      dom.volSlider.style.background = `linear-gradient(90deg, #00c853 0%, #00ff66 50%, #ff1e42 50.5%, #ff1e42 ${pctOfBar}%, rgba(255, 255, 255, 0.16) ${pctOfBar}%)`;
+      dom.volSlider.style.boxShadow = "0 0 14px rgba(255, 30, 66, 0.75)";
+      dom.volSlider.classList.add("boost-thumb");
+      dom.volumePill?.classList.add("boost-active");
+      dom.volPct?.classList.remove("normal-glow");
+      dom.volPct?.classList.add("boost-glow");
+    }
+  }
+
+  dom.muteBtn?.classList.toggle("muted-btn", state.isMuted);
+  applyBoostGain();
+}
+
+function toggleMuteVolume() {
+  if (!state.isMuted && state.volumePct > 0) {
+    state.lastNonZeroVol = state.volumePct;
+    updateVolumeVisuals(0);
+  } else {
+    updateVolumeVisuals(state.lastNonZeroVol || 100);
+  }
+}
+
+/* ---------------- 360° SVG RADIAL VISUALIZER ---------------- */
+let svgBars = [];
+
+function build360SvgRing() {
+  if (!dom.radialRing) return;
+  dom.radialRing.innerHTML = "";
+  svgBars = [];
+
+  const totalBars = 92;
+  const cx = 130;
+  const cy = 130;
+  const innerR = 94;
+
+  for (let i = 0; i < totalBars; i++) {
+    const angle = (i / totalBars) * Math.PI * 2;
+    const baseLen = 14 + Math.sin(i * 0.45) * 5;
+    const x1 = cx + Math.cos(angle) * innerR;
+    const y1 = cy + Math.sin(angle) * innerR;
+    const x2 = cx + Math.cos(angle) * (innerR + baseLen);
+    const y2 = cy + Math.sin(angle) * (innerR + baseLen);
+
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    line.setAttribute("x1", x1.toFixed(1));
+    line.setAttribute("y1", y1.toFixed(1));
+    line.setAttribute("x2", x2.toFixed(1));
+    line.setAttribute("y2", y2.toFixed(1));
+    line.setAttribute("stroke", i < totalBars / 2 ? "#c429ff" : "#00f0ff");
+    line.setAttribute("stroke-width", "2.7");
+    line.setAttribute("stroke-linecap", "round");
+
+    dom.radialRing.appendChild(line);
+    svgBars.push({ line, angle, innerR, cx, cy, baseLen });
+  }
+}
+
+function startSvgVisualizerLoop() {
+  build360SvgRing();
+  const freqData = new Uint8Array(128);
+  let phase = 0;
+
+  function renderRing() {
+    requestAnimationFrame(renderRing);
+    dom.appShell?.classList.toggle("paused-state", !state.isPlaying);
+
+    if (!svgBars.length) return;
+    const analyser = eqEngine.dsp.analyser;
+    if (state.isPlaying && analyser && !state.isRadio) {
+      analyser.getByteFrequencyData(freqData);
+    }
+
+    phase += state.isPlaying ? 0.08 : 0.01;
+
+    for (let i = 0; i < svgBars.length; i++) {
+      const b = svgBars[i];
+      let len = b.baseLen;
+
+      if (state.isPlaying) {
+        if (analyser && !state.isRadio) {
+          const bin = Math.min(freqData.length - 1, i % 64);
+          len = 9 + (freqData[bin] / 255) * 24;
+        } else {
+          len = 10 + Math.abs(Math.sin(phase + i * 0.25)) * 18;
+        }
+      }
+
+      const x2 = b.cx + Math.cos(b.angle) * (b.innerR + len);
+      const y2 = b.cy + Math.sin(b.angle) * (b.innerR + len);
+      b.line.setAttribute("x2", x2.toFixed(1));
+      b.line.setAttribute("y2", y2.toFixed(1));
+    }
+  }
+
+  renderRing();
 }
 
 /* ---------------- GAS JSONP & POST ---------------- */
@@ -351,16 +445,15 @@ async function gasPost(payload) {
 /* ---------------- INIT & PERSISTED PREFS ---------------- */
 function init() {
   state.deviceId = getDeviceId();
-  // Cross-origin Drive/radio streams par direct browser audio out guaranteed sound deta hai
-  dom.audio.removeAttribute("crossorigin");
   loadPersistedPrefs();
+  eqEngine.loadSavedPrefs();
+  eqEngine.bindEqEvents(() => ({ isRadio: state.isRadio }));
   bindEvents();
-  applyAudioSettings();
-  updateSeekFill(0);
+  updateVolumeVisuals(state.volumePct);
   updateFilterPill();
   renderTracksList();
   renderRadioList();
-  startVisualizerLoop();
+  startSvgVisualizerLoop();
   registerSW();
 
   if (CONFIG.GAS_WEBAPP_URL) {
@@ -369,7 +462,7 @@ function init() {
       syncLibrary(false);
     } else {
       setStatusPill("SIGN IN REQUIRED", false);
-      dom.loginScreen.classList.remove("hidden");
+      dom.loginScreen?.classList.remove("hidden");
     }
   } else {
     setStatusPill("READY • Local / Demo Mode", true);
@@ -382,110 +475,57 @@ function loadPersistedPrefs() {
   state.songs = safeGet(CONFIG.STORAGE_KEYS.SONGS, []);
   state.user = safeGet(CONFIG.STORAGE_KEYS.USER, null);
 
-  dom.offlineCountNum.textContent = String(state.offlineIds.length);
+  if (dom.offlineCountNum) dom.offlineCountNum.textContent = String(state.offlineIds.length);
   if (state.user) applyUserProfile(state.user);
 
   const eng = safeGet(CONFIG.STORAGE_KEYS.ENGINE_PREFS, {
     preloadNext: true,
     skipSilence: true,
-    accent: "#22e5ff"
+    accent: "#00f0ff",
+    volumePct: 100
   });
-  dom.preloadNextChk.checked = eng.preloadNext !== false;
-  dom.skipSilenceChk.checked = eng.skipSilence !== false;
+  if (dom.preloadNextChk) dom.preloadNextChk.checked = eng.preloadNext !== false;
+  if (dom.skipSilenceChk) dom.skipSilenceChk.checked = eng.skipSilence !== false;
   if (eng.accent) applyAccent(eng.accent);
-
-  const ap = safeGet(CONFIG.STORAGE_KEYS.AUDIO_PREFS, {
-    eqEnabled: true,
-    sfxEnabled: true,
-    bands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    tempo: 1,
-    punch: 4,
-    extraBass: false,
-    fx: "resonant",
-    bass: 3,
-    treble: -2,
-    volume: 85,
-    preamp: 100,
-    crossfade: 0,
-    autodj: false
-  });
-
-  dom.eqEnableToggle.checked = ap.eqEnabled !== false;
-  dom.sfxEnableToggle.checked = ap.sfxEnabled !== false;
-  dom.eq10Sliders.forEach((s, i) => { s.value = ap.bands[i] ?? 0; });
-  dom.tempoSlider.value = ap.tempo ?? 1;
-  dom.punchSlider.value = ap.punch ?? 4;
-  dom.extraBassToggle.checked = !!ap.extraBass;
-
-  dom.fxChips.forEach((c) => c.classList.toggle("active", c.dataset.fx === (ap.fx || "resonant")));
-  dom.bassDialSlider.value = ap.bass ?? 3;
-  dom.trebleDialSlider.value = ap.treble ?? -2;
-
-  const savedVol = ap.volume ?? 85;
-  dom.preampSlider.value = ap.preamp ?? 100;
-  setPlayerVolume(savedVol);
-
-  state.crossfadeSec = Number(ap.crossfade || 0);
-  dom.crossfadeLabel.textContent = state.crossfadeSec ? `${state.crossfadeSec}s` : "Off";
-  dom.fadeChips.forEach((b) => b.classList.toggle("active", Number(b.dataset.fade) === state.crossfadeSec));
-
-  dom.autodjToggle.checked = !!ap.autodj;
-}
-
-function saveAudioPrefs() {
-  const activeFx = document.querySelector(".fx-chip.active");
-  safeSet(CONFIG.STORAGE_KEYS.AUDIO_PREFS, {
-    eqEnabled: dom.eqEnableToggle.checked,
-    sfxEnabled: dom.sfxEnableToggle.checked,
-    bands: Array.from(dom.eq10Sliders).map((s) => Number(s.value)),
-    tempo: Number(dom.tempoSlider.value),
-    punch: Number(dom.punchSlider.value),
-    extraBass: dom.extraBassToggle.checked,
-    fx: activeFx ? activeFx.dataset.fx : "resonant",
-    bass: Number(dom.bassDialSlider.value),
-    treble: Number(dom.trebleDialSlider.value),
-    volume: Number(dom.mainVolSlider ? dom.mainVolSlider.value : dom.masterVolSlider.value),
-    preamp: Number(dom.preampSlider.value),
-    crossfade: state.crossfadeSec,
-    autodj: dom.autodjToggle.checked
-  });
+  state.volumePct = typeof eng.volumePct === "number" ? eng.volumePct : 100;
 }
 
 function saveEnginePrefs() {
-  const accent = getComputedStyle(document.documentElement).getPropertyValue("--cyan").trim();
+  const accent = getComputedStyle(document.documentElement).getPropertyValue("--neon-cyan").trim();
   safeSet(CONFIG.STORAGE_KEYS.ENGINE_PREFS, {
-    preloadNext: dom.preloadNextChk.checked,
-    skipSilence: dom.skipSilenceChk.checked,
-    accent
+    preloadNext: dom.preloadNextChk ? dom.preloadNextChk.checked : true,
+    skipSilence: dom.skipSilenceChk ? dom.skipSilenceChk.checked : true,
+    accent,
+    volumePct: state.volumePct
   });
 }
 
 function applyAccent(colorHex) {
-  document.documentElement.style.setProperty("--cyan", colorHex);
+  document.documentElement.style.setProperty("--neon-cyan", colorHex);
 }
 
 /* ---------------- AUTH & LIBRARY SYNC ---------------- */
 function applyUserProfile(user) {
-  dom.loginScreen.classList.add("hidden");
-  dom.profileName.textContent = user.name || user.email;
-  dom.profileEmail.textContent = user.email || "";
+  dom.loginScreen?.classList.add("hidden");
+  if (dom.profileName) dom.profileName.textContent = user.name || user.email;
+  if (dom.profileEmail) dom.profileEmail.textContent = user.email || "";
   const role = String(user.role || "USER").toUpperCase();
-  dom.profileRoleBadge.textContent = role;
-  dom.adminControlCard.classList.toggle("hidden", role !== "ADMIN");
+  if (dom.profileRoleBadge) dom.profileRoleBadge.textContent = role;
+  dom.adminControlCard?.classList.toggle("hidden", role !== "ADMIN");
 }
 
 async function handleSignIn() {
-  const name = dom.loginNameInput.value.trim();
-  const email = dom.loginEmailInput.value.trim().toLowerCase();
-  const accessCode = dom.accessInput.value.trim().toUpperCase();
+  const name = dom.loginNameInput?.value.trim() || "";
+  const email = dom.loginEmailInput?.value.trim().toLowerCase() || "";
+  const accessCode = dom.accessInput?.value.trim().toUpperCase() || "";
 
   if (!email) {
-    dom.loginError.textContent = "Email address zaroori hai.";
+    if (dom.loginError) dom.loginError.textContent = "Email address zaroori hai.";
     return;
   }
 
-  dom.loginBtn.disabled = true;
-  dom.loginError.textContent = "Signing in...";
+  if (dom.loginBtn) dom.loginBtn.disabled = true;
+  if (dom.loginError) dom.loginError.textContent = "Signing in...";
   setStatusPill("AUTH • Verifying...", false);
 
   try {
@@ -500,17 +540,17 @@ async function handleSignIn() {
     if (res && res.ok && res.user) {
       state.user = res.user;
       safeSet(CONFIG.STORAGE_KEYS.USER, res.user);
-      dom.loginError.textContent = "";
+      if (dom.loginError) dom.loginError.textContent = "";
       applyUserProfile(res.user);
       syncLibrary(false);
     } else {
-      dom.loginError.textContent = (res && res.error) || "Sign in failed.";
+      if (dom.loginError) dom.loginError.textContent = (res && res.error) || "Sign in failed.";
       setStatusPill("AUTH ERROR", false);
     }
   } catch (err) {
-    dom.loginError.textContent = "Network error: " + err.message;
+    if (dom.loginError) dom.loginError.textContent = "Network error: " + err.message;
   } finally {
-    dom.loginBtn.disabled = false;
+    if (dom.loginBtn) dom.loginBtn.disabled = false;
   }
 }
 
@@ -527,17 +567,17 @@ async function handleSignOut() {
   }
   localStorage.removeItem(CONFIG.STORAGE_KEYS.USER);
   state.user = null;
-  dom.profileName.textContent = "Guest";
-  dom.profileEmail.textContent = "Not signed in";
-  dom.profileRoleBadge.textContent = "USER";
-  dom.adminControlCard.classList.add("hidden");
+  if (dom.profileName) dom.profileName.textContent = "Guest";
+  if (dom.profileEmail) dom.profileEmail.textContent = "Not signed in";
+  if (dom.profileRoleBadge) dom.profileRoleBadge.textContent = "USER";
+  dom.adminControlCard?.classList.add("hidden");
   if (CONFIG.GAS_WEBAPP_URL) {
     setStatusPill("SIGNED OUT", false);
-    dom.loginScreen.classList.remove("hidden");
+    dom.loginScreen?.classList.remove("hidden");
   }
 }
 
-async function syncLibrary(showToast = true) {
+async function syncLibrary(showAlert = true) {
   if (!CONFIG.GAS_WEBAPP_URL || !state.user || !state.user.email) return;
   setStatusPill("SYNCING • Server...", false);
 
@@ -551,7 +591,7 @@ async function syncLibrary(showToast = true) {
     if (!res || !res.ok) {
       if (res && (res.error === "DEVICE_MISMATCH" || res.error === "Unauthorized")) {
         localStorage.removeItem(CONFIG.STORAGE_KEYS.USER);
-        dom.loginScreen.classList.remove("hidden");
+        dom.loginScreen?.classList.remove("hidden");
       }
       setStatusPill("SYNC FAILED", false);
       return;
@@ -573,7 +613,7 @@ async function syncLibrary(showToast = true) {
 
     if (res.broadcast && res.broadcast.message) {
       const dismissed = localStorage.getItem(CONFIG.STORAGE_KEYS.DISMISSED_BCAST);
-      if (dismissed !== res.broadcast.id) {
+      if (dismissed !== res.broadcast.id && dom.broadcastBanner && dom.broadcastText) {
         dom.broadcastText.textContent = "📢 " + res.broadcast.message;
         dom.broadcastBanner.dataset.bid = res.broadcast.id;
         dom.broadcastBanner.classList.remove("hidden");
@@ -584,41 +624,22 @@ async function syncLibrary(showToast = true) {
     if (String(state.user.role || "").toUpperCase() === "ADMIN") {
       loadAdminData();
     }
-    if (showToast) alert(`Synced ${state.songs.length} tracks.`);
+    if (showAlert) alert(`Synced ${state.songs.length} tracks.`);
   } catch (err) {
     setStatusPill("OFFLINE CACHE", false);
-    if (showToast) alert("Sync error: " + err.message);
+    if (showAlert) alert("Sync error: " + err.message);
   }
-}
-
-/* ---------------- AUDIO CONTROLS & EFFECTS ---------------- */
-function applyAudioSettings() {
-  const bVal = Number(dom.bassDialSlider.value);
-  const tVal = Number(dom.trebleDialSlider.value);
-  dom.bassDialPill.textContent = `Bass ${bVal >= 0 ? "+" : ""}${bVal} dB`;
-  dom.trebleDialPill.textContent = `Treble ${tVal >= 0 ? "+" : ""}${tVal} dB`;
-
-  const preampPct = Number(dom.preampSlider.value);
-  dom.preampValText.textContent = `${preampPct}%`;
-
-  const tempo = Number(dom.tempoSlider.value);
-  dom.tempoValText.textContent = `${tempo.toFixed(1)}x`;
-  if (!state.isRadio) {
-    dom.audio.playbackRate = dom.sfxEnableToggle.checked ? tempo : 1;
-  }
-
-  const punch = Number(dom.punchSlider.value);
-  dom.punchValText.textContent = String(punch);
 }
 
 /* ---------------- PLAYBACK (MUSIC & RADIO) ---------------- */
 function setSegmentedMode(radioMode) {
   state.isRadio = !!radioMode;
-  dom.segMusicBtn.classList.toggle("active", !state.isRadio);
-  dom.segRadioBtn.classList.toggle("active", state.isRadio);
-  dom.driveMusicPill.classList.toggle("active", !state.isRadio);
-  dom.driveRadioPill.classList.toggle("active", state.isRadio);
-  dom.seekSection.classList.toggle("hidden", state.isRadio);
+  dom.segMusicBtn?.classList.toggle("active", !state.isRadio);
+  dom.segRadioBtn?.classList.toggle("active", state.isRadio);
+  dom.driveMusicPill?.classList.toggle("active", !state.isRadio);
+  dom.driveRadioPill?.classList.toggle("active", state.isRadio);
+  dom.seekSection?.classList.toggle("hidden", state.isRadio);
+  eqEngine.applyToUiAndDsp(eqEngine.getCurrentSettings(), { isRadio: state.isRadio });
   updateFilterPill();
 }
 
@@ -633,16 +654,16 @@ function playSongByFilteredIndex(idx) {
   state.currentRadio = null;
   state.triedJsonpFallback = false;
   setSegmentedMode(false);
+  ensureAudioContextReady();
 
   const srcUrl = song.audioUrl || (song.fileId ? `https://drive.usercontent.google.com/download?id=${encodeURIComponent(song.fileId)}&export=download&confirm=t` : "");
   dom.audio.src = srcUrl;
-  dom.audio.muted = false;
-  if (dom.audio.volume === 0) setPlayerVolume(85);
-  dom.audio.playbackRate = dom.sfxEnableToggle.checked ? Number(dom.tempoSlider.value) : 1;
+  eqEngine.applyToUiAndDsp(eqEngine.getCurrentSettings(), { isRadio: false });
+  applyBoostGain();
 
-  dom.title.textContent = song.title;
-  dom.artist.textContent = `♫ ${song.artist} - ${song.album}`;
-  applyCover(dom.cover, song.coverUrl);
+  if (dom.title) dom.title.textContent = song.title;
+  if (dom.artist) dom.artist.textContent = `♫ ${song.artist} - ${song.album}`;
+  applyCover(dom.trackThumb, song.coverUrl);
   setStatusPill("PLAYING • Server Stream", true);
 
   updateButtonsAndDrive();
@@ -679,15 +700,15 @@ function playRadio(station) {
   state.currentRadio = station;
   state.currentIndex = -1;
   setSegmentedMode(true);
+  ensureAudioContextReady();
 
   dom.audio.src = station.stream;
-  dom.audio.muted = false;
-  if (dom.audio.volume === 0) setPlayerVolume(85);
-  dom.audio.playbackRate = 1;
+  eqEngine.applyToUiAndDsp(eqEngine.getCurrentSettings(), { isRadio: true });
+  applyBoostGain();
 
-  dom.title.textContent = station.name;
-  dom.artist.textContent = `📻 ${station.genre || "Live Radio"}`;
-  applyCover(dom.cover, station.thumb);
+  if (dom.title) dom.title.textContent = station.name;
+  if (dom.artist) dom.artist.textContent = `📻 ${station.genre || "Live Radio"}`;
+  applyCover(dom.trackThumb, station.thumb);
   setStatusPill("LIVE • Radio Stream", true);
 
   updateButtonsAndDrive();
@@ -696,6 +717,7 @@ function playRadio(station) {
 }
 
 function togglePlayPause() {
+  ensureAudioContextReady();
   if (!dom.audio.src) {
     if (state.isRadio && state.radio.length) playRadio(state.radio[0]);
     else if (state.songs.length) playSongByFilteredIndex(0);
@@ -738,7 +760,7 @@ function playPrev() {
 
 /* ---------------- TRACKS & RADIO RENDER ---------------- */
 function getFilteredSongs() {
-  const q = (dom.trackSearch.value || "").trim().toLowerCase();
+  const q = (dom.trackSearch?.value || "").trim().toLowerCase();
   return state.songs.filter((s) => {
     const hit = !q ||
       s.title.toLowerCase().includes(q) ||
@@ -753,6 +775,7 @@ function getFilteredSongs() {
 }
 
 function renderTracksList() {
+  if (!dom.tracksList) return;
   dom.tracksList.innerHTML = "";
 
   if (state.activeFilter === "albums" && !state.selectedAlbum) {
@@ -842,9 +865,10 @@ function renderTracksList() {
 }
 
 function renderRadioList() {
-  const q = (dom.radioSearch.value || "").trim().toLowerCase();
+  if (!dom.radioList) return;
+  const q = (dom.radioSearch?.value || "").trim().toLowerCase();
   const list = state.radio.filter((r) => !q || r.name.toLowerCase().includes(q) || (r.genre || "").toLowerCase().includes(q));
-  dom.radioCountBadge.textContent = `${list.length} Stations`;
+  if (dom.radioCountBadge) dom.radioCountBadge.textContent = `${list.length} Stations`;
   dom.radioList.innerHTML = "";
 
   const frag = document.createDocumentFragment();
@@ -876,18 +900,18 @@ function renderRadioList() {
 /* ---------------- UPLOAD & ADMIN ---------------- */
 async function handleUpload() {
   if (!CONFIG.GAS_WEBAPP_URL || !state.user) return alert("Pehle sign in karein.");
-  const title = dom.uploadTitle.value.trim();
-  const artist = dom.uploadArtist.value.trim() || "AD Music";
-  const album = dom.uploadAlbum.value.trim() || "[HI-BW] New Music Hindi";
-  const file = dom.uploadFileInput.files && dom.uploadFileInput.files[0];
+  const title = dom.uploadTitle?.value.trim() || "";
+  const artist = dom.uploadArtist?.value.trim() || "AD Music";
+  const album = dom.uploadAlbum?.value.trim() || "[HI-BW] New Music Hindi";
+  const file = dom.uploadFileInput?.files && dom.uploadFileInput.files[0];
 
   if (!title || !file) {
-    dom.uploadStatusMsg.textContent = "Song Title aur file dono zaroori hain.";
+    if (dom.uploadStatusMsg) dom.uploadStatusMsg.textContent = "Song Title aur file dono zaroori hain.";
     return;
   }
 
-  dom.uploadSongBtn.disabled = true;
-  dom.uploadStatusMsg.textContent = "Uploading...";
+  if (dom.uploadSongBtn) dom.uploadSongBtn.disabled = true;
+  if (dom.uploadStatusMsg) dom.uploadStatusMsg.textContent = "Uploading...";
 
   try {
     const base64 = await readFileBase64(file);
@@ -903,17 +927,17 @@ async function handleUpload() {
     });
 
     if (res && res.ok) {
-      dom.uploadStatusMsg.textContent = res.message || "Uploaded!";
-      dom.uploadTitle.value = "";
-      dom.uploadFileInput.value = "";
+      if (dom.uploadStatusMsg) dom.uploadStatusMsg.textContent = res.message || "Uploaded!";
+      if (dom.uploadTitle) dom.uploadTitle.value = "";
+      if (dom.uploadFileInput) dom.uploadFileInput.value = "";
       syncLibrary(false);
     } else {
-      dom.uploadStatusMsg.textContent = (res && res.error) || "Upload failed.";
+      if (dom.uploadStatusMsg) dom.uploadStatusMsg.textContent = (res && res.error) || "Upload failed.";
     }
   } catch (err) {
-    dom.uploadStatusMsg.textContent = "Error: " + err.message;
+    if (dom.uploadStatusMsg) dom.uploadStatusMsg.textContent = "Error: " + err.message;
   } finally {
-    dom.uploadSongBtn.disabled = false;
+    if (dom.uploadSongBtn) dom.uploadSongBtn.disabled = false;
   }
 }
 
@@ -942,40 +966,46 @@ async function loadAdminData() {
     if (!res || !res.ok) return;
 
     const pending = res.pendingSongs || [];
-    dom.pendingCount.textContent = String(pending.length);
-    dom.pendingList.innerHTML = pending.length
-      ? pending.map((p) => `
-          <div class="glass-item-card" style="justify-content:space-between;">
-            <span>${escapeHtml(p.title)}</span>
-            <div class="inline-flex-row">
-              <button class="primary-btn sm" onclick="reviewSong('${escapeHtml(p.id)}','APPROVE')">Approve</button>
-              <button class="danger-btn" style="padding:6px 10px;font-size:0.75rem;" onclick="reviewSong('${escapeHtml(p.id)}','REJECT')">Reject</button>
+    if (dom.pendingCount) dom.pendingCount.textContent = String(pending.length);
+    if (dom.pendingList) {
+      dom.pendingList.innerHTML = pending.length
+        ? pending.map((p) => `
+            <div class="glass-item-card" style="justify-content:space-between;">
+              <span>${escapeHtml(p.title)}</span>
+              <div class="inline-flex-row">
+                <button class="primary-btn sm" onclick="reviewSong('${escapeHtml(p.id)}','APPROVE')">Approve</button>
+                <button class="danger-btn" style="padding:6px 10px;font-size:0.75rem;" onclick="reviewSong('${escapeHtml(p.id)}','REJECT')">Reject</button>
+              </div>
             </div>
-          </div>
-        `).join("")
-      : "No pending songs";
+          `).join("")
+        : "No pending songs";
+    }
 
     const codes = res.codes || [];
-    dom.activeCodesList.innerHTML = codes.map((c) => `
-      <div class="glass-item-card" style="justify-content:space-between;">
-        <span><strong>${escapeHtml(c.code)}</strong> (${escapeHtml(c.role)}) • ${c.usedCount}/${c.maxUses}</span>
-        <button class="secondary-btn" style="padding:5px 10px;font-size:0.75rem;" onclick="revokeCode('${escapeHtml(c.code)}')">Revoke</button>
-      </div>
-    `).join("");
+    if (dom.activeCodesList) {
+      dom.activeCodesList.innerHTML = codes.map((c) => `
+        <div class="glass-item-card" style="justify-content:space-between;">
+          <span><strong>${escapeHtml(c.code)}</strong> (${escapeHtml(c.role)}) • ${c.usedCount}/${c.maxUses}</span>
+          <button class="secondary-btn" style="padding:5px 10px;font-size:0.75rem;" onclick="revokeCode('${escapeHtml(c.code)}')">Revoke</button>
+        </div>
+      `).join("");
+    }
 
     const users = res.users || [];
-    dom.registeredUsersList.innerHTML = users.map((u) => `
-      <div class="glass-item-card" style="justify-content:space-between;flex-wrap:wrap;">
-        <div>
-          <div class="glass-item-title">${escapeHtml(u.name)} (${escapeHtml(u.role)})</div>
-          <div class="glass-item-sub">${escapeHtml(u.email)} • ${u.status}</div>
+    if (dom.registeredUsersList) {
+      dom.registeredUsersList.innerHTML = users.map((u) => `
+        <div class="glass-item-card" style="justify-content:space-between;flex-wrap:wrap;">
+          <div>
+            <div class="glass-item-title">${escapeHtml(u.name)} (${escapeHtml(u.role)})</div>
+            <div class="glass-item-sub">${escapeHtml(u.email)} • ${u.status}</div>
+          </div>
+          <div class="inline-flex-row">
+            <button class="secondary-btn" style="padding:6px 10px;font-size:0.75rem;" onclick="resetDev('${escapeHtml(u.email)}')">Reset Dev</button>
+            <button class="secondary-btn" style="padding:6px 10px;font-size:0.75rem;" onclick="toggleBlock('${escapeHtml(u.email)}','${u.status === "BLOCKED" ? "ACTIVE" : "BLOCKED"}')">${u.status === "BLOCKED" ? "Unblock" : "Block"}</button>
+          </div>
         </div>
-        <div class="inline-flex-row">
-          <button class="secondary-btn" style="padding:6px 10px;font-size:0.75rem;" onclick="resetDev('${escapeHtml(u.email)}')">Reset Dev</button>
-          <button class="secondary-btn" style="padding:6px 10px;font-size:0.75rem;" onclick="toggleBlock('${escapeHtml(u.email)}','${u.status === "BLOCKED" ? "ACTIVE" : "BLOCKED"}')">${u.status === "BLOCKED" ? "Unblock" : "Block"}</button>
-        </div>
-      </div>
-    `).join("");
+      `).join("");
+    }
   } catch {}
 }
 
@@ -1001,57 +1031,6 @@ window.toggleBlock = async (targetEmail, status) => {
   loadAdminData();
 };
 
-/* ---------------- 360° NEON RING VISUALIZER ---------------- */
-function startVisualizerLoop() {
-  const ctx = dom.canvas.getContext("2d");
-  let phase = 0;
-
-  function draw() {
-    requestAnimationFrame(draw);
-    const w = dom.canvas.width;
-    const h = dom.canvas.height;
-    const cx = w / 2;
-    const cy = h / 2;
-    const innerR = Math.min(w, h) * 0.325;
-
-    ctx.clearRect(0, 0, w, h);
-
-    const ticks = 72;
-    for (let i = 0; i < ticks; i++) {
-      let tickLen = 3;
-      if (state.isPlaying) {
-        phase += 0.0014;
-        tickLen = 4 + Math.abs(Math.sin(phase + i * 0.24)) * (state.isRadio ? 13 : 10);
-      }
-
-      const angle = (i / ticks) * Math.PI * 2 - Math.PI / 2;
-      const x1 = cx + Math.cos(angle) * innerR;
-      const y1 = cy + Math.sin(angle) * innerR;
-      const x2 = cx + Math.cos(angle) * (innerR + tickLen);
-      const y2 = cy + Math.sin(angle) * (innerR + tickLen);
-
-      const t = i / ticks;
-      const grad = ctx.createLinearGradient(x1, y1, x2, y2);
-      if (t < 0.5) {
-        grad.addColorStop(0, "#22e5ff");
-        grad.addColorStop(1, "#3b82f6");
-      } else {
-        grad.addColorStop(0, "#3b82f6");
-        grad.addColorStop(1, "#a855f7");
-      }
-
-      ctx.strokeStyle = grad;
-      ctx.lineWidth = 3;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
-      ctx.stroke();
-    }
-  }
-  draw();
-}
-
 /* ---------------- UI & EVENTS ---------------- */
 function switchTab(tab) {
   dom.topTabs.forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
@@ -1073,109 +1052,106 @@ function toggleFavorite(id) {
   renderTracksList();
 }
 
-async function handleShareTrack() {
-  const shareText = `${dom.title.textContent} — ${dom.artist.textContent}`;
-  if (navigator.share) {
-    try {
-      await navigator.share({ title: "AD Music", text: shareText, url: location.href });
-      return;
-    } catch {}
-  }
-  try {
-    await navigator.clipboard?.writeText(`${shareText} (${location.href})`);
-    alert("Track info copied!");
-  } catch {
-    alert(shareText);
-  }
-}
-
 function updateButtonsAndDrive() {
   const id = getActiveId();
   const isFav = !!(id && state.favorites.has(id));
-  dom.favTrackBtn.textContent = isFav ? "♥" : "♡";
-  dom.favTrackBtn.classList.toggle("glow-pink", isFav);
+  if (dom.favTrackBtn) {
+    dom.favTrackBtn.textContent = isFav ? "♥" : "♡";
+    dom.favTrackBtn.classList.toggle("glow-pink", isFav);
+  }
 
   const isOff = !state.isRadio && !!(id && state.offlineIds.includes(id));
-  dom.offlineSaveBtn.classList.toggle("glow-cyan", isOff);
-  dom.offlineCountNum.textContent = String(state.offlineIds.length);
+  dom.offlineSaveBtn?.classList.toggle("glow-cyan", isOff);
+  if (dom.offlineCountNum) dom.offlineCountNum.textContent = String(state.offlineIds.length);
 
-  dom.driveTrackTitle.textContent = dom.title.textContent;
-  dom.driveTrackSub.textContent = dom.artist.textContent;
+  if (dom.driveTrackTitle && dom.title) dom.driveTrackTitle.textContent = dom.title.textContent;
+  if (dom.driveTrackSub && dom.artist) dom.driveTrackSub.textContent = dom.artist.textContent;
 }
 
 function bindEvents() {
   dom.topTabs.forEach((btn) => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
-  dom.loginBtn.addEventListener("click", handleSignIn);
-  dom.signOutBtn.addEventListener("click", handleSignOut);
+  dom.loginBtn?.addEventListener("click", handleSignIn);
+  dom.signOutBtn?.addEventListener("click", handleSignOut);
 
-  dom.dismissBroadcastBtn.addEventListener("click", () => {
-    localStorage.setItem(CONFIG.STORAGE_KEYS.DISMISSED_BCAST, dom.broadcastBanner.dataset.bid || "");
-    dom.broadcastBanner.classList.add("hidden");
+  dom.dismissBroadcastBtn?.addEventListener("click", () => {
+    localStorage.setItem(CONFIG.STORAGE_KEYS.DISMISSED_BCAST, dom.broadcastBanner?.dataset.bid || "");
+    dom.broadcastBanner?.classList.add("hidden");
   });
 
-  dom.segMusicBtn.addEventListener("click", () => {
+  dom.segMusicBtn?.addEventListener("click", () => {
+    triggerPressGlow(dom.segMusicBtn);
     setSegmentedMode(false);
     if (state.songs.length) playSongByFilteredIndex(state.currentIndex >= 0 ? state.currentIndex : 0);
   });
 
-  dom.segRadioBtn.addEventListener("click", () => {
+  dom.segRadioBtn?.addEventListener("click", () => {
+    triggerPressGlow(dom.segRadioBtn);
     setSegmentedMode(true);
     if (state.radio.length) playRadio(state.radio[0]);
   });
 
-  dom.playPauseBtn.addEventListener("click", togglePlayPause);
-  dom.nextBtn.addEventListener("click", playNext);
-  dom.prevBtn.addEventListener("click", playPrev);
+  dom.playPauseBtn?.addEventListener("click", () => {
+    triggerPressGlow(dom.playPauseBtn);
+    togglePlayPause();
+  });
 
-  dom.rewind10Btn.addEventListener("click", () => {
+  dom.nextBtn?.addEventListener("click", () => {
+    triggerPressGlow(dom.nextBtn);
+    playNext();
+  });
+
+  dom.prevBtn?.addEventListener("click", () => {
+    triggerPressGlow(dom.prevBtn);
+    playPrev();
+  });
+
+  dom.rewind10Btn?.addEventListener("click", () => {
+    triggerPressGlow(dom.rewind10Btn);
     if (!state.isRadio && Number.isFinite(dom.audio.currentTime)) {
       dom.audio.currentTime = Math.max(0, dom.audio.currentTime - 10);
     }
   });
 
-  dom.forward10Btn.addEventListener("click", () => {
+  dom.forward10Btn?.addEventListener("click", () => {
+    triggerPressGlow(dom.forward10Btn);
     if (!state.isRadio && Number.isFinite(dom.audio.currentTime)) {
       dom.audio.currentTime = Math.min(dom.audio.duration || dom.audio.currentTime + 10, dom.audio.currentTime + 10);
     }
   });
 
-  if (dom.mainVolSlider) {
-    dom.mainVolSlider.addEventListener("input", () => {
-      setPlayerVolume(dom.mainVolSlider.value);
-      saveAudioPrefs();
-    });
-  }
-
-  dom.masterVolSlider.addEventListener("input", () => {
-    setPlayerVolume(dom.masterVolSlider.value);
-    saveAudioPrefs();
+  dom.volSlider?.addEventListener("input", () => {
+    ensureAudioContextReady();
+    updateVolumeVisuals(dom.volSlider.value);
+    saveEnginePrefs();
   });
 
-  dom.volToggleBtn.addEventListener("click", () => {
-    const curPct = Math.round((dom.audio.muted ? 0 : dom.audio.volume) * 100);
-    if (curPct > 0) {
-      dom.volToggleBtn.dataset.prevVol = String(curPct);
-      setPlayerVolume(0);
-    } else {
-      setPlayerVolume(Number(dom.volToggleBtn.dataset.prevVol || 85));
-    }
-    saveAudioPrefs();
+  dom.muteBtn?.addEventListener("click", () => {
+    triggerPressGlow(dom.muteBtn);
+    ensureAudioContextReady();
+    toggleMuteVolume();
+    saveEnginePrefs();
   });
 
-  dom.repeatBtn.addEventListener("click", () => {
+  dom.repeatBtn?.addEventListener("click", () => {
+    triggerPressGlow(dom.repeatBtn);
     state.repeatMode = (state.repeatMode + 1) % 3;
     dom.repeatBtn.classList.toggle("glow-cyan", state.repeatMode > 0);
     dom.repeatBtn.textContent = state.repeatMode === 2 ? "🔂" : "🔁";
   });
 
-  dom.shuffleBtn.addEventListener("click", () => {
+  dom.shuffleBtn?.addEventListener("click", () => {
+    triggerPressGlow(dom.shuffleBtn);
     state.shuffle = !state.shuffle;
     dom.shuffleBtn.classList.toggle("glow-blue", state.shuffle);
   });
 
-  dom.favTrackBtn.addEventListener("click", () => toggleFavorite(getActiveId()));
+  dom.favTrackBtn?.addEventListener("click", () => {
+    triggerPressGlow(dom.favTrackBtn);
+    toggleFavorite(getActiveId());
+  });
 
-  dom.offlineSaveBtn.addEventListener("click", () => {
+  dom.offlineSaveBtn?.addEventListener("click", () => {
+    triggerPressGlow(dom.offlineSaveBtn);
     if (state.isRadio) return;
     const song = state.songs[state.currentIndex];
     if (!song) return;
@@ -1189,18 +1165,22 @@ function bindEvents() {
     renderTracksList();
   });
 
-  dom.shareTrackBtn.addEventListener("click", handleShareTrack);
+  // Share button kept ready for future action
+  dom.shareTrackBtn?.addEventListener("click", () => {
+    triggerPressGlow(dom.shareTrackBtn);
+  });
 
   dom.audio.addEventListener("play", () => {
+    ensureAudioContextReady();
     state.isPlaying = true;
-    dom.playPauseGlyph.textContent = "❚❚";
-    dom.drivePlayBtn.innerHTML = "⏸<div style=\"font-size:0.7rem;\">PLAY / PAUSE</div>";
+    if (dom.playPauseGlyph) dom.playPauseGlyph.textContent = "❚❚";
+    if (dom.drivePlayBtn) dom.drivePlayBtn.innerHTML = "⏸<div style=\"font-size:0.7rem;\">PLAY / PAUSE</div>";
   });
 
   dom.audio.addEventListener("pause", () => {
     state.isPlaying = false;
-    dom.playPauseGlyph.textContent = "▶";
-    dom.drivePlayBtn.innerHTML = "▶<div style=\"font-size:0.7rem;\">PLAY / PAUSE</div>";
+    if (dom.playPauseGlyph) dom.playPauseGlyph.textContent = "▶";
+    if (dom.drivePlayBtn) dom.drivePlayBtn.innerHTML = "▶<div style=\"font-size:0.7rem;\">PLAY / PAUSE</div>";
   });
 
   dom.audio.addEventListener("error", () => {
@@ -1213,23 +1193,23 @@ function bindEvents() {
     if (state.isRadio) return;
     const cur = dom.audio.currentTime || 0;
     const dur = dom.audio.duration || 0;
-    dom.currentTime.textContent = formatTime(cur);
-    dom.totalDuration.textContent = formatTime(dur);
-    if (dur > 0) {
+    if (dom.currentTime) dom.currentTime.textContent = formatTime(cur);
+    if (dom.totalDuration) dom.totalDuration.textContent = formatTime(dur);
+    if (dur > 0 && dom.seekBar) {
       const pct = (cur / dur) * 100;
       dom.seekBar.value = pct;
-      updateSeekFill(pct);
+      dom.seekBar.style.background = `linear-gradient(90deg, #b829ff 0%, #00f0ff ${pct}%, rgba(255, 255, 255, 0.18) ${pct}%)`;
     }
-    if (dom.skipSilenceChk.checked && dur > 5 && dur - cur <= 2 && !state.fading) {
+    if (dom.skipSilenceChk?.checked && dur > 5 && dur - cur <= 2 && !state.fading) {
       state.fading = true;
       playNext();
       setTimeout(() => { state.fading = false; }, 1500);
     }
   });
 
-  dom.seekBar.addEventListener("input", () => {
+  dom.seekBar?.addEventListener("input", () => {
     const pct = Number(dom.seekBar.value);
-    updateSeekFill(pct);
+    dom.seekBar.style.background = `linear-gradient(90deg, #b829ff 0%, #00f0ff ${pct}%, rgba(255, 255, 255, 0.18) ${pct}%)`;
     if (!state.isRadio && dom.audio.duration) {
       dom.audio.currentTime = (pct / 100) * dom.audio.duration;
     }
@@ -1244,7 +1224,7 @@ function bindEvents() {
     }
   });
 
-  dom.trackSearch.addEventListener("input", renderTracksList);
+  dom.trackSearch?.addEventListener("input", renderTracksList);
   dom.filterChips.forEach((chip) => {
     chip.addEventListener("click", () => {
       dom.filterChips.forEach((c) => c.classList.remove("active"));
@@ -1256,69 +1236,9 @@ function bindEvents() {
     });
   });
 
-  dom.radioSearch.addEventListener("input", renderRadioList);
+  dom.radioSearch?.addEventListener("input", renderRadioList);
 
-  dom.presetChips.forEach((p) => {
-    p.addEventListener("click", () => {
-      dom.presetChips.forEach((x) => x.classList.remove("active"));
-      p.classList.add("active");
-      const arr = CONFIG.EQ_PRESETS[p.dataset.preset] || CONFIG.EQ_PRESETS.normal;
-      dom.eq10Sliders.forEach((sl, i) => { sl.value = arr[i] ?? 0; });
-      applyAudioSettings();
-      saveAudioPrefs();
-    });
-  });
-
-  [
-    dom.eqEnableToggle, dom.sfxEnableToggle, dom.extraBassToggle,
-    dom.tempoSlider, dom.punchSlider, dom.bassDialSlider,
-    dom.trebleDialSlider, dom.preampSlider, dom.autodjToggle
-  ].forEach((el) => {
-    el.addEventListener("input", () => { applyAudioSettings(); saveAudioPrefs(); });
-    el.addEventListener("change", () => { applyAudioSettings(); saveAudioPrefs(); });
-  });
-
-  dom.eq10Sliders.forEach((s) => s.addEventListener("input", () => { applyAudioSettings(); saveAudioPrefs(); }));
-
-  dom.fxChips.forEach((c) => {
-    c.addEventListener("click", () => {
-      dom.fxChips.forEach((x) => x.classList.remove("active"));
-      c.classList.add("active");
-      applyAudioSettings();
-      saveAudioPrefs();
-    });
-  });
-
-  dom.sleepChips.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      dom.sleepChips.forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      const mins = Number(btn.dataset.sleep || 0);
-      if (state.sleepTimerId) clearTimeout(state.sleepTimerId);
-      if (mins > 0) {
-        dom.sleepTimerLabel.textContent = `${mins}m`;
-        state.sleepTimerId = setTimeout(() => {
-          dom.audio.pause();
-          dom.sleepTimerLabel.textContent = "Off";
-          dom.sleepChips.forEach((b) => b.classList.toggle("active", Number(b.dataset.sleep) === 0));
-        }, mins * 60000);
-      } else {
-        dom.sleepTimerLabel.textContent = "Off";
-      }
-    });
-  });
-
-  dom.fadeChips.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      dom.fadeChips.forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      state.crossfadeSec = Number(btn.dataset.fade || 0);
-      dom.crossfadeLabel.textContent = state.crossfadeSec ? `${state.crossfadeSec}s` : "Off";
-      saveAudioPrefs();
-    });
-  });
-
-  dom.clearOfflineBtn.addEventListener("click", () => {
+  dom.clearOfflineBtn?.addEventListener("click", () => {
     state.offlineIds = [];
     safeSet(CONFIG.STORAGE_KEYS.OFFLINE, []);
     updateButtonsAndDrive();
@@ -1326,8 +1246,8 @@ function bindEvents() {
     alert("Offline list cleared.");
   });
 
-  dom.preloadNextChk.addEventListener("change", saveEnginePrefs);
-  dom.skipSilenceChk.addEventListener("change", saveEnginePrefs);
+  dom.preloadNextChk?.addEventListener("change", saveEnginePrefs);
+  dom.skipSilenceChk?.addEventListener("change", saveEnginePrefs);
 
   dom.accentDots.forEach((dot) => {
     dot.addEventListener("click", () => {
@@ -1336,17 +1256,17 @@ function bindEvents() {
     });
   });
 
-  dom.uploadSongBtn.addEventListener("click", handleUpload);
+  dom.uploadSongBtn?.addEventListener("click", handleUpload);
 
-  dom.openMessagesBtn.addEventListener("click", () => {
-    alert(dom.broadcastText.textContent || "Koi naya broadcast message nahi hai.");
+  dom.openMessagesBtn?.addEventListener("click", () => {
+    alert(dom.broadcastText?.textContent || "Koi naya broadcast message nahi hai.");
   });
 
-  dom.openInfoBtn.addEventListener("click", () => {
+  dom.openInfoBtn?.addEventListener("click", () => {
     alert("AD Music • Maruthi Technologies\nNeon Glass Audio & Live Radio PWA");
   });
 
-  dom.syncDriveBtn.addEventListener("click", async () => {
+  dom.syncDriveBtn?.addEventListener("click", async () => {
     if (!state.user) return;
     dom.syncDriveBtn.disabled = true;
     try {
@@ -1358,18 +1278,18 @@ function bindEvents() {
     }
   });
 
-  dom.sendBroadcastBtn.addEventListener("click", async () => {
+  dom.sendBroadcastBtn?.addEventListener("click", async () => {
     if (!state.user) return;
-    const message = dom.broadcastTextarea.value.trim();
+    const message = dom.broadcastTextarea?.value.trim() || "";
     const res = await gasPost({ action: "sendBroadcast", email: state.user.email, message });
     alert((res && res.message) || "Broadcast updated.");
   });
 
-  dom.generateCodeBtn.addEventListener("click", async () => {
+  dom.generateCodeBtn?.addEventListener("click", async () => {
     if (!state.user) return;
-    const code = dom.genCodeInput.value.trim().toUpperCase();
-    const recipientEmail = dom.genEmailInput.value.trim().toLowerCase();
-    const role = dom.genRoleSelect.value || "USER";
+    const code = dom.genCodeInput?.value.trim().toUpperCase() || "";
+    const recipientEmail = dom.genEmailInput?.value.trim().toLowerCase() || "";
+    const role = dom.genRoleSelect?.value || "USER";
     if (!code) return alert("Code enter karein.");
 
     const res = await gasPost({
@@ -1382,8 +1302,8 @@ function bindEvents() {
       recipientEmail
     });
     if (res && res.ok) {
-      dom.genCodeInput.value = "";
-      dom.genEmailInput.value = "";
+      if (dom.genCodeInput) dom.genCodeInput.value = "";
+      if (dom.genEmailInput) dom.genEmailInput.value = "";
       alert(`Code ${res.code} created!` + (res.mailSent ? " Email sent." : ""));
       loadAdminData();
     } else {
@@ -1392,22 +1312,18 @@ function bindEvents() {
   });
 
   // Drive Mode
-  dom.openCarModeBtn.addEventListener("click", () => {
-    updateButtonsAndDrive();
-    dom.driveOverlay.classList.remove("hidden");
-  });
-  dom.closeDriveBtn.addEventListener("click", () => dom.driveOverlay.classList.add("hidden"));
-  dom.driveMusicPill.addEventListener("click", () => {
+  dom.closeDriveBtn?.addEventListener("click", () => dom.driveOverlay?.classList.add("hidden"));
+  dom.driveMusicPill?.addEventListener("click", () => {
     setSegmentedMode(false);
     if (state.songs.length) playSongByFilteredIndex(state.currentIndex >= 0 ? state.currentIndex : 0);
   });
-  dom.driveRadioPill.addEventListener("click", () => {
+  dom.driveRadioPill?.addEventListener("click", () => {
     setSegmentedMode(true);
     if (state.radio.length) playRadio(state.radio[0]);
   });
-  dom.drivePlayBtn.addEventListener("click", togglePlayPause);
-  dom.driveNextBtn.addEventListener("click", playNext);
-  dom.drivePrevBtn.addEventListener("click", playPrev);
+  dom.drivePlayBtn?.addEventListener("click", togglePlayPause);
+  dom.driveNextBtn?.addEventListener("click", playNext);
+  dom.drivePrevBtn?.addEventListener("click", playPrev);
 }
 
 function registerSW() {
